@@ -3,7 +3,7 @@
 An oscilloscope that is a visual: one channel or four, drawn on a used blueprint in white chalk and red pencil -
 Soviet lab instruments and constructivism, in a new way. For your live set (full screen on the projector), as the
 indicator in your livestream (OBS window capture), or simply to look at your sound. Part of **SWTD AUDIO** by
-**swtdr34mz**. VST3 for Windows, VST3 / AU / Standalone for the Mac, VST3 / LV2 / Standalone for Linux.
+**swtdr34mz**. VST3 / Standalone for Windows, VST3 / AU / Standalone for the Mac, VST3 / LV2 / Standalone for Linux.
 
 *волна* (volna) is Russian for *wave*.
 
@@ -49,6 +49,9 @@ instruments can be drawn at once). **OVERLOAD** (ПЕРЕГРУЗ) is stamped wh
 
 - **Windows:** Zip entpacken, den Ordner `V0LN4.vst3` nach `C:\Program Files\Common Files\VST3\` kopieren, in der
   DAW die Plugins neu einlesen. Hersteller: swtdr34mz. V0LN4 ist ein Effekt: auf eine Spur oder den Master legen.
+  `V0LN4.exe` ist die Standalone-App (für Auftritte ohne DAW, irgendwo ablegen und starten). Windows Defender bzw.
+  SmartScreen kann sie beim ersten Start als „unbekannt“ melden, weil sie nicht signiert ist: *Weitere Informationen*
+  → *Trotzdem ausführen*.
 - **Mac:** Zip entpacken. `V0LN4.vst3` nach `~/Library/Audio/Plug-Ins/VST3/`, `V0LN4.component` nach
   `~/Library/Audio/Plug-Ins/Components/`; `V0LN4.app` ist die Standalone-App (für Auftritte ohne DAW). Beim ersten
   Start meldet macOS ggf., dass der Entwickler nicht verifiziert ist: Systemeinstellungen → Datenschutz & Sicherheit

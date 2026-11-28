@@ -11,4 +11,4 @@ Discord post follow.
 - ORGANISM: V0LN4 feels the music (energy and hardness) and draws as it feels - soft pads in thick chalk that breathes, hard techno in sharp lines that jump and strobe on the kick. The DIAGNOSIS card shows its mood.
 - Sources: the mix, its lows, mids and highs, left, right, side, or three extra stereo inputs (sidechains; in the standalone the interface's inputs 3-8).
 - Live: full screen in the standalone (F), the controls hidden (H) for a clean picture or OBS, FREEZE, MIDI learn on every control.
-- VST3 for Windows, VST3 / AU / Standalone for the Mac, VST3 / LV2 / Standalone for Linux.
+- VST3 / Standalone for Windows, VST3 / AU / Standalone for the Mac, VST3 / LV2 / Standalone for Linux.

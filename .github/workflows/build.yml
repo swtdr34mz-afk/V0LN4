@@ -1,4 +1,4 @@
-# Builds V0LN4 for Windows (VST3), the Mac (VST3, AU, Standalone; Apple Silicon and Intel) and Linux (VST3, LV2,
+# Builds V0LN4 for Windows (VST3, Standalone), the Mac (VST3, AU, Standalone; Apple Silicon and Intel) and Linux (VST3, LV2,
 # Standalone) on every push, checks it with pluginval, runs its checks (tools/render/test.cpp) and renders its pictures.
 # The zips are under the run's "Artifacts"; a tag v* (or a release published on GitHub) also puts them in its release.
 name: build
@@ -87,7 +87,7 @@ jobs:
           unzip -q pluginval.zip
           xvfb-run -a ./pluginval --strictness-level 8 --timeout-ms 600000 --validate "build/V0LN4_artefacts/Release/VST3/V0LN4.vst3"
 
-      # Windows: the VST3 only (no standalone .exe: Windows Defender's false alarms)
+      # Windows: the VST3 and, for V0LN4 (a visual for live sets without a DAW), the standalone app too
       - name: package (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
@@ -96,6 +96,7 @@ jobs:
           $o = "V0LN4-Windows"
           New-Item -ItemType Directory -Force $o | Out-Null
           Copy-Item -Recurse "$a/VST3/V0LN4.vst3" $o/
+          Copy-Item "$a/Standalone/V0LN4.exe" $o/
           Copy-Item README.md $o/
           Compress-Archive -Path $o -DestinationPath V0LN4-Windows.zip
 

@@ -77,8 +77,15 @@ if(MSVC)
     target_compile_options(V0LN4 PRIVATE /utf-8)   # the Cyrillic on the drawing is UTF-8 in the source
 endif()
 
+# OpenGL composites the picture on Windows and the Mac; Linux draws without it (an OpenGL thread and X11 do not
+# always get along, in hosts and under pluginval)
+if(WIN32 OR APPLE)
+    set(V0_GL 1)
+else()
+    set(V0_GL 0)
+endif()
 target_compile_definitions(V0LN4 PUBLIC
-    V0_USE_GL=1
+    V0_USE_GL=${V0_GL}
     JUCE_WEB_BROWSER=0
     JUCE_USE_CURL=0
     JUCE_VST3_CAN_REPLACE_VST2=0

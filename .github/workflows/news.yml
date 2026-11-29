@@ -1,0 +1,25 @@
+# News to V0LN4's Discord channel: every file added to news/ in main is posted (tools/discord/post.py news).
+# New versions are posted by the build workflow, once their downloads are in the release.
+name: news
+on:
+  push:
+    branches: [main]
+    paths: ['news/*.md']
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: post the new files
+        env:
+          DISCORD_WEBHOOK_V0LN4: ${{ secrets.DISCORD_WEBHOOK_V0LN4 }}
+        run: |
+          before="${{ github.event.before }}"
+          if ! git cat-file -e "$before^{commit}" 2>/dev/null; then before=$(git rev-list --max-parents=0 HEAD | tail -1); fi
+          git diff --name-only --diff-filter=A "$before" "${{ github.sha }}" -- 'news/*.md' | grep -v '^news/README.md$' | while read -r f; do
+            echo "== $f"
+            python3 tools/discord/post.py news "$f"
+          done

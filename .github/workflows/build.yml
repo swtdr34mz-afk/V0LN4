@@ -1,0 +1,150 @@
+# Builds V0LN4 for Windows (VST3, Standalone), the Mac (VST3, AU, Standalone; Apple Silicon and Intel) and Linux (VST3, LV2,
+# Standalone) on every push, checks it with pluginval, runs its checks (tools/render/test.cpp) and renders its pictures.
+# The zips are under the run's "Artifacts"; a tag v* (or a release published on GitHub) also puts them in its release.
+name: build
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+env:
+  LINUX_DEPS: >-
+    libasound2-dev libjack-jackd2-dev libx11-dev libxext-dev libxrandr-dev libxinerama-dev libxcursor-dev
+    libxcomposite-dev libxrender-dev libfreetype-dev libfontconfig1-dev libgl1-mesa-dev ninja-build xvfb
+
+jobs:
+  # the checks (the window's size, MIDI learn, the inputs, the organism telling techno from a pad) and the pictures:
+  # techno and a soft pad played into it, every module drawn (tools/render)
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: dependencies
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq $LINUX_DEPS
+      - name: build
+        run: |
+          cmake -S tools/render -B build-render -G Ninja
+          cmake --build build-render
+      - name: checks
+        run: xvfb-run -a build-render/v0_test_artefacts/Release/v0_test
+      - name: pictures
+        run: xvfb-run -a build-render/v0_render_artefacts/Release/v0_render shots
+      - uses: actions/upload-artifact@v4
+        with:
+          name: V0LN4-pictures
+          path: shots/*.png
+
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: Windows
+          - os: macos-15-intel
+            name: macOS
+          - os: ubuntu-22.04
+            name: Linux
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq $LINUX_DEPS
+
+      - name: configure
+        shell: bash
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: build
+        shell: bash
+        run: cmake --build build --config Release --parallel 4
+
+      - name: pluginval (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_Windows.zip -OutFile pluginval.zip
+          Expand-Archive pluginval.zip -DestinationPath pluginval
+          $p = Start-Process -FilePath pluginval/pluginval.exe -ArgumentList '--strictness-level','8','--timeout-ms','600000','--output-dir','pluginval-log','--validate','"build/V0LN4_artefacts/Release/VST3/V0LN4.vst3"' -Wait -PassThru -NoNewWindow
+          Get-ChildItem pluginval-log -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName | Select-Object -Last 60 }
+          if ($p.ExitCode -ne 0) { throw "pluginval failed ($($p.ExitCode))" }
+
+      - name: pluginval (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          curl -sSL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_Linux.zip
+          unzip -q pluginval.zip
+          xvfb-run -a ./pluginval --strictness-level 8 --timeout-ms 600000 --validate "build/V0LN4_artefacts/Release/VST3/V0LN4.vst3"
+
+      # Windows: the VST3 and, for V0LN4 (a visual for live sets without a DAW), the standalone app too
+      - name: package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $a = "build/V0LN4_artefacts/Release"
+          $o = "V0LN4-Windows"
+          New-Item -ItemType Directory -Force $o | Out-Null
+          Copy-Item -Recurse "$a/VST3/V0LN4.vst3" $o/
+          Copy-Item "$a/Standalone/V0LN4.exe" $o/
+          Copy-Item README.md $o/
+          Compress-Archive -Path $o -DestinationPath V0LN4-Windows.zip
+
+      - name: auval (macOS)
+        if: runner.os == 'macOS'
+        continue-on-error: true
+        shell: bash
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R "build/V0LN4_artefacts/Release/AU/V0LN4.component" ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true
+          auval -v aufx V0n4 Swtd
+
+      - name: package (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          a="build/V0LN4_artefacts/Release"
+          o=V0LN4-macOS
+          mkdir -p $o
+          cp -R "$a/VST3/V0LN4.vst3" "$a/AU/V0LN4.component" "$a/Standalone/V0LN4.app" $o/
+          for b in $o/*.vst3 $o/*.component $o/*.app; do codesign --force --deep -s - "$b"; done
+          lipo -info "$o/V0LN4.vst3/Contents/MacOS/V0LN4"
+          cp README.md $o/
+          ditto -c -k --sequesterRsrc --keepParent $o $o.zip
+
+      - name: package (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          a="build/V0LN4_artefacts/Release"
+          o=V0LN4-Linux
+          mkdir -p $o
+          cp -R "$a/VST3/V0LN4.vst3" "$a/LV2/V0LN4.lv2" "$a/Standalone/V0LN4" $o/
+          cp README.md $o/
+          tar czf $o.tar.gz $o
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: V0LN4-${{ matrix.name }}
+          path: |
+            V0LN4-*.zip
+            V0LN4-*.tar.gz
+
+      - name: release
+        if: startsWith(github.ref, 'refs/tags/v') && (github.event_name == 'release' || github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            V0LN4-*.zip
+            V0LN4-*.tar.gz

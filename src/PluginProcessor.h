@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (V0LN4) */
-/* V0LN4 as a plugin (VST3, AU on the Mac, LV2 and VST3 on Linux) and a standalone app. The sound passes through
+/* V0LN4 as a plugin (VST3, AU on the Mac, LV2 and VST3 on Linux) and a standalone app: one, two or four living
+ * constructions, each with a character of its own, moved by the sound. The sound passes through
  * untouched (the standalone stays silent: no feedback through the speakers); four channels are taken from it - the
  * mix, its lows, mids and highs, left, right, the side, or one of three extra stereo inputs (the sidechains in a DAW,
  * the interface's inputs 3-8 in the standalone) - and written into ring buffers the window draws from. */
@@ -13,11 +14,11 @@ namespace v0
 {
 constexpr int NCH = 4;
 enum Source { SRC_MIX, SRC_LOW, SRC_MID, SRC_HIGH, SRC_LEFT, SRC_RIGHT, SRC_SIDE, SRC_AUX1, SRC_AUX2, SRC_AUX3, NSRC };
-enum Module { MOD_WAVE, MOD_XY, MOD_CONSTRUCT, NMOD };
+enum Style { STY_RODCHENKO, STY_MALEVICH, STY_TATLIN, STY_LISSITZKY, NSTY };
 juce::StringArray sourceNames();
-juce::StringArray moduleNames();
+juce::StringArray styleNames();
 const char *sourceCyrillic(int s);   /* the source's name on the drawing (СУММА, НИЗ ...) */
-const char *moduleCyrillic(int m);
+const char *styleCyrillic(int m);
 
 /* one channel's sound for the window: left and right, written by the audio thread, read by the window (the window
  * reads well behind the writer; a torn read only ever shows as one frame's glitch in a picture) */

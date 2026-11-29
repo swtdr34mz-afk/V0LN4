@@ -4,9 +4,9 @@
  * frame: every channel's sound is read and analysed, the Organism feels the music, the ink layer fades (the
  * afterglow) and every channel draws its module.
  *   Mouse: a click on a channel selects it, a double click shows it alone (or all four again), a right click: its
- *          module and source. On a control: drag (Shift: fine), double click: default, wheel; right click: MIDI
+ *          style and source. On a control: drag (Shift: fine), double click: default, wheel; right click: MIDI
  *          learn (the DAW's menu in a DAW, V0LN4's own in the standalone).
- *   Keys:  1-4 a channel, Q one / four, M the next module, S the next source, SPACE freeze, H the controls,
+ *   Keys:  1-4 a channel, Q one / four, M the next style, S the next source, SPACE freeze, H the controls,
  *          F full screen (the standalone; ESC leaves it). */
 #pragma once
 #include "PluginProcessor.h"
@@ -148,7 +148,7 @@ private:
     std::array<v0::ChannelView, v0::NCH> views;
     std::array<std::unique_ptr<v0::Construct>, v0::NCH> constructs;
     v0ui::Rail rail;
-    juce::Image paper, ink, top;
+    juce::Image paper, ink, top, scanlines;
     float layerScale = 1.0f;
     juce::String paperKey;
     std::vector<juce::Rectangle<float>> panels;

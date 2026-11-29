@@ -5,6 +5,13 @@ The newest first. To release a new version: raise the number in VERSION and put 
 main the release is made by itself (auto-release.yml), the downloads are built into it, and the website and the
 Discord post follow.
 
+## 0.2.0
+- V0LN4 is all about the constructions now: one, two or four living constructions in space, drawn sharp like a 1980s vector animation (thin white lines, red rays, square nodes - no blur, no afterglow). WAVE and X/Y are gone.
+- The constructions change their form again and again (a Tatlin tower, a sphere, a lattice, gyroscope rings, a rolling surface, a burst, a chain, a mast - each time a little different); the nodes travel to the new form one after another, circle their own points and breathe with six bands; the kick sends shock waves through them.
+- Four characters (STYLE per channel): RODCHENKO (lines and rays), MALEVICH (planes appear), TATLIN (hatched planes, a slanted axis), LISSITZKY (a tumbling crystal) - four constructions never move alike.
+- VIEW 1 / 2 / 4 (one by default). New: FORMS (how often they change shape) and CRT (the tube: scanlines, a faint second image, dark corners). TIME and TRAIL are gone.
+- New posts in V0LN4's Discord channel by themselves: every release, and news.
+
 ## 0.1.0
 - First version: an oscilloscope as a visual, drawn on a used blueprint in white chalk and red pencil. One channel or four, each with its own module and source.
 - Three modules: WAVE (the wave, its hatched spectrum, the red wedge at its peak), X/Y (left against right in a drafted protractor, the correlation) and CONSTRUCT (a construction in space whose rays light with six bands, a camera going round it).

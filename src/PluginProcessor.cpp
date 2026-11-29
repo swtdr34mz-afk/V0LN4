@@ -7,16 +7,16 @@
 namespace v0
 {
 juce::StringArray sourceNames() { return { "MIX", "LOW", "MID", "HIGH", "LEFT", "RIGHT", "SIDE", "AUX 1", "AUX 2", "AUX 3" }; }
-juce::StringArray moduleNames() { return { "WAVE", "X/Y", "CONSTRUCT" }; }
+juce::StringArray styleNames() { return { "RODCHENKO", "MALEVICH", "TATLIN", "LISSITZKY" }; }
 const char *sourceCyrillic(int s)
 {
     static const char *n[] = { "СУММА", "НИЗ", "СЕРЕДИНА", "ВЕРХ", "ЛЕВЫЙ", "ПРАВЫЙ", "СТОРОНА", "ВХОД 1", "ВХОД 2", "ВХОД 3" };
     return n[juce::jlimit(0, NSRC - 1, s)];
 }
-const char *moduleCyrillic(int m)
+const char *styleCyrillic(int m)
 {
-    static const char *n[] = { "ВОЛНА", "ФИГУРА", "КОНСТРУКЦИЯ" };
-    return n[juce::jlimit(0, NMOD - 1, m)];
+    static const char *n[] = { "РОДЧЕНКО", "МАЛЕВИЧ", "ТАТЛИН", "ЛИСИЦКИЙ" };
+    return n[juce::jlimit(0, NSTY - 1, m)];
 }
 
 void Ring::read(int count, int delay, float *outL, float *outR) const
@@ -76,17 +76,16 @@ juce::AudioProcessorValueTreeState::ParameterLayout V0Processor::createLayout()
                 return juce::String(v, 2);
             })));
     };
-    choice("view", "View", { "1", "4" }, 1);
+    choice("view", "View", { "1", "2", "4" }, 0);
     choice("focus", "Channel", { "1", "2", "3", "4" }, 0);
     const int defSrc[NCH] = { SRC_MIX, SRC_LOW, SRC_MID, SRC_HIGH };
-    const int defMod[NCH] = { MOD_WAVE, MOD_CONSTRUCT, MOD_WAVE, MOD_XY };
     for (int k = 0; k < NCH; k++) {
-        choice(chId("mod", k), "Module " + juce::String(k + 1), moduleNames(), defMod[k]);
+        choice(chId("style", k), "Style " + juce::String(k + 1), styleNames(), k);
         choice(chId("src", k), "Source " + juce::String(k + 1), sourceNames(), defSrc[k]);
     }
     knob("level", "Level", -12.0f, 24.0f, 0.0f, 0.0f, "dB");
-    knob("time", "Time", 2.0f, 200.0f, 20.0f, 25.0f, "ms");
-    knob("trail", "Trail", 0.0f, 1.0f, 0.5f, 0.0f, "%");
+    knob("forms", "Forms", 0.0f, 1.0f, 0.5f, 0.0f, "%");
+    knob("crt", "CRT", 0.0f, 1.0f, 0.5f, 0.0f, "%");
     knob("camera", "Camera", 0.0f, 1.0f, 0.35f, 0.0f, "%");
     knob("organism", "Organism", 0.0f, 1.0f, 0.75f, 0.0f, "%");
     knob("patina", "Patina", 0.0f, 1.0f, 0.5f, 0.0f, "%");
@@ -97,8 +96,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout V0Processor::createLayout()
 juce::StringArray V0Processor::learnable() const
 {
     juce::StringArray ids{ "view", "focus" };
-    for (int k = 0; k < NCH; k++) { ids.add(chId("mod", k)); ids.add(chId("src", k)); }
-    ids.addArray({ "level", "time", "trail", "camera", "organism", "patina", "freeze" });
+    for (int k = 0; k < NCH; k++) { ids.add(chId("style", k)); ids.add(chId("src", k)); }
+    ids.addArray({ "level", "camera", "organism", "forms", "crt", "patina", "freeze" });
     return ids;
 }
 

@@ -148,3 +148,15 @@ jobs:
           files: |
             V0LN4-*.zip
             V0LN4-*.tar.gz
+
+  # a new version, its downloads in the release: posted to V0LN4's Discord channel (tools/discord/post.py)
+  discord:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v') && (github.event_name == 'release' || github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: post
+        env:
+          DISCORD_WEBHOOK_V0LN4: ${{ secrets.DISCORD_WEBHOOK_V0LN4 }}
+        run: python3 tools/discord/post.py release "${GITHUB_REF_NAME#v}"

@@ -51,9 +51,9 @@ int main()
         midi.clear();
         int vi = proc.learnable().indexOf("view");
         proc.learning.store(vi);
-        midi.addEvent(juce::MidiMessage::controllerEvent(1, 74, 0), 0);
+        midi.addEvent(juce::MidiMessage::controllerEvent(1, 74, 127), 0);
         proc.processBlock(buf, midi);
-        check(proc.choice("view") == 0, "a CC on a switch: VIEW to one channel");
+        check(proc.choice("view") == 2, "a CC on a switch: VIEW to four channels");
         juce::MemoryBlock st;
         proc.getStateInformation(st);
         V0Processor p2;

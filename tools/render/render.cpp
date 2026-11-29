@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (V0LN4) */
 /* V0LN4 as pictures, without a DAW: techno and a soft pad are played into it, frame by frame as in the window.
- *   v0_render <folder>          stills: quad, wave / construct / x-y with techno and with the pad
+ *   v0_render <folder>          stills: one, two and four constructions, every style, with techno and with the pad
  *   v0_render <folder> film     also film/0000.png ...: four channels, techno that turns into the pad (15 s at 30 fps)
  */
 #include "PluginEditor.h"
@@ -62,22 +62,17 @@ int main(int argc, char **argv)
     bool film = argc > 2 && juce::String(argv[2]) == "film";
     dir.createDirectory();
 
-    {   /* four channels, techno */
-        Run r(1280, 720);
-        r.set("view", 1);
-        save(r.play(0.0f, 7.0), dir.getChildFile("quad-techno.png"));
-        save(r.play(1.0f, 9.0), dir.getChildFile("quad-pad.png"));
-    }
-    const struct { const char *name; int module; float mix; } singles[] = {
-        { "wave-techno", v0::MOD_WAVE, 0.0f }, { "wave-pad", v0::MOD_WAVE, 1.0f },
-        { "construct-techno", v0::MOD_CONSTRUCT, 0.0f }, { "construct-pad", v0::MOD_CONSTRUCT, 1.0f },
-        { "xy-pad", v0::MOD_XY, 1.0f },
+    struct Shot { const char *name; int view, style; float mix; };
+    const Shot shots[] = {
+        { "one-techno", 0, v0::STY_RODCHENKO, 0.0f }, { "one-pad", 0, v0::STY_RODCHENKO, 1.0f },
+        { "two-techno", 1, 0, 0.0f }, { "four-techno", 2, 0, 0.0f }, { "four-pad", 2, 0, 1.0f },
+        { "style-malevich", 0, v0::STY_MALEVICH, 0.0f }, { "style-tatlin", 0, v0::STY_TATLIN, 0.0f }, { "style-lissitzky", 0, v0::STY_LISSITZKY, 1.0f },
     };
-    for (auto &s : singles) {
+    for (auto &s : shots) {
         Run r(1280, 720);
-        r.set("view", 0);
+        r.set("view", (float)s.view);
         r.set("focus", 0);
-        r.set("mod1", (float)s.module);
+        r.set("style1", (float)s.style);
         save(r.play(s.mix, 7.0), dir.getChildFile(juce::String(s.name) + ".png"));
     }
     if (film) {
@@ -85,7 +80,7 @@ int main(int argc, char **argv)
         fd.deleteRecursively();
         fd.createDirectory();
         Run r(1280, 720);
-        r.set("view", 1);
+        r.set("view", 2);
         int n = 0;
         auto shot = [&](float mix) {
             auto img = r.frame(mix);
@@ -97,7 +92,6 @@ int main(int argc, char **argv)
         for (int f = 0; f < 3 * FPS; f++) shot((float)f / (3.0f * FPS));                /* it turns */
         for (int f = 0; f < 6 * FPS; f++) shot(1.0f);                                  /* the pad */
         r.set("view", 0);
-        r.set("mod1", (float)v0::MOD_CONSTRUCT);
         for (int f = 0; f < 4 * FPS; f++) shot(1.0f);                                  /* the pad, constructed */
         for (int f = 0; f < 5 * FPS; f++) shot(0.0f);                                  /* techno, constructed */
         std::cout << "film: " << n << " frames\n";

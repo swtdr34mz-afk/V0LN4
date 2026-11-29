@@ -6,9 +6,10 @@ main the release is made by itself (auto-release.yml), the downloads are built i
 Discord post follow.
 
 ## 0.1.0
-- First version: an oscilloscope as a visual, drawn on a used blueprint in white chalk and red pencil. One channel or four, each with its own module and source.
-- Three modules: WAVE (the wave, its hatched spectrum, the red wedge at its peak), X/Y (left against right in a drafted protractor, the correlation) and CONSTRUCT (a living construction in space: it changes its form - tower, sphere, lattice, rings, burst ... - when the music tells it to, its nodes breathe with six bands and the kick sends shock waves through it).
-- ORGANISM: V0LN4 feels the music (energy and hardness) and draws as it feels - soft pads in thick chalk that breathes, hard techno in sharp lines that jump and strobe on the kick. The DIAGNOSIS card shows its mood.
+- First version: living constructions in space as a visual for your music - one, two or four - drawn sharp like a 1980s vector animation on an old blueprint.
+- Each construction changes its form again and again (a Tatlin tower, a sphere, a lattice, gyroscope rings, a rolling surface, a burst, a chain, a mast - each time a little different); its nodes travel to the new form one after another, circle their own points, breathe with six bands; the kick sends shock waves through it.
+- Four characters (STYLE): RODCHENKO (lines and rays), MALEVICH (planes appear), TATLIN (hatched planes, a slanted axis), LISSITZKY (a tumbling crystal) - four constructions never move alike.
+- ORGANISM: V0LN4 feels the music (energy and hardness) - soft pads flow and glide, hard techno jumps on the kick and changes on the beat. The DIAGNOSIS card shows its mood.
 - Sources: the mix, its lows, mids and highs, left, right, side, or three extra stereo inputs (sidechains; in the standalone the interface's inputs 3-8).
-- Live: full screen in the standalone (F), the controls hidden (H) for a clean picture or OBS, FREEZE, MIDI learn on every control.
+- Live: full screen in the standalone (F), the controls hidden (H) for a clean picture or OBS, FREEZE, CRT (the tube's scanlines), MIDI learn on every control.
 - VST3 / Standalone for Windows, VST3 / AU / Standalone for the Mac, VST3 / LV2 / Standalone for Linux.

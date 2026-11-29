@@ -1,46 +1,42 @@
 # V0LN4
 
-An oscilloscope that is a visual: one channel or four, drawn on a used blueprint in white chalk and red pencil -
-Soviet lab instruments and constructivism, in a new way. For your live set (full screen on the projector), as the
-indicator in your livestream (OBS window capture), or simply to look at your sound. Part of **SWTD AUDIO** by
-**swtdr34mz**. VST3 / Standalone for Windows, VST3 / AU / Standalone for the Mac, VST3 / LV2 / Standalone for Linux.
+A visual for your music: living constructions in space - one, two or four - drawn sharp like a 1980s vector
+animation on an old blueprint, moved by your sound. For your live set (full screen on the projector), as the visual in
+your livestream (OBS window capture), or simply to watch your sound. Part of **SWTD AUDIO** by **swtdr34mz**.
+VST3 / Standalone for Windows, VST3 / AU / Standalone for the Mac, VST3 / LV2 / Standalone for Linux.
 
 *волна* (volna) is Russian for *wave*.
 
-![V0LN4, four channels](docs/quad-techno.png)
+![V0LN4, four constructions](docs/four-techno.png)
+
+## The constructions
+
+Each construction takes one form after another - a Tatlin tower, a sphere, a lattice, gyroscope rings, a rolling
+surface, a burst, a chain, a mast - each time a little different, and its nodes travel to the new form one after
+another, with momentum. Every node circles its own point and breathes with its frequency band, the kick sends shock
+waves through it, the hats make the small nodes tremble, loud nodes go red, the bass fills its bubble. The music
+decides when it changes; **FORMS** sets how often.
+
+Every channel has its own character (**STYLE**), so four constructions never move alike:
+
+| RODCHENKO | MALEVICH |
+| --- | --- |
+| lines and rays, nodes circling fast | planes appear between the nodes |
+| ![RODCHENKO](docs/one-techno.png) | ![MALEVICH](docs/style-malevich.png) |
+| **TATLIN** | **LISSITZKY** |
+| hatched planes, a slanted axis | dark facets, a tumbling crystal |
+| ![TATLIN](docs/style-tatlin.png) | ![LISSITZKY](docs/style-lissitzky.png) |
 
 ## The organism
 
-V0LN4 listens all the time and feels the music, over seconds, on two axes: **ENERGY** (calm ... driven: how dense
-the hits come, how loud and busy it is) and **HARDNESS** (soft ... hard: how sharp the attacks are, how bright the
-sound). It draws as it feels:
+V0LN4 listens all the time and feels the music, over seconds, on two axes: **ENERGY** (calm ... driven) and
+**HARDNESS** (soft ... hard). A soft pad: the constructions flow and glide, changing slowly. Hard techno: they jump
+on the kick and change on the beat. The DIAGNOSIS card shows its mood (CALM, TENSION, FLOW, STORM); **ORGANISM** sets
+how strongly it reacts.
 
-- **soft pads** (a Juno 106 chord): thick soft chalk, long afterglow, the wave breathes and sways, the construction
-  drifts like plankton, the camera glides
-- **hard techno**: thin sharp lines, short afterglow, the camera jumps on the kick, the rays flash, the construction
-  contracts on the beat, echoes in red pencil, the sheet strobes on hard hits
-
-It does not switch: it calms down and gets excited like a living thing. The DIAGNOSIS card shows its mood wandering
-over ENERGY x HARDNESS (CALM, TENSION, FLOW, STORM). **ORGANISM** sets how strongly it reacts (0: a fixed drawing).
-
-| soft pad | hard techno |
-| --- | --- |
-| ![wave, pad](docs/wave-pad.png) | ![wave, techno](docs/wave-techno.png) |
-| ![construct, pad](docs/construct-pad.png) | ![construct, techno](docs/construct-techno.png) |
-
-## The modules
-
-- **WAVE** (ВОЛНА) - the oscilloscope: the wave in chalk, held still by its trigger; its spectrum as hatched bars on
-  the diagonal; the red wedge and the red pencil at its peak, the peak and the time measured on the drawing
-- **X/Y** (ФИГУРА) - left against right (a goniometer) in a drafted protractor, the correlation measured
-- **CONSTRUCT** (КОНСТРУКЦИЯ) - a living construction in space. It changes its form again and again (a Tatlin
-  tower, a sphere, a lattice, gyroscope rings, a rolling surface, a burst, a chain, a mast - each time a little
-  different), its nodes travel to the new form one after another; they breathe with six bands, the kick sends shock
-  waves through it, the bass fills its bubble. The music decides when it changes; a camera goes round it
-
-Every channel has its own module and its own **SOURCE**: MIX, LOW, MID, HIGH (the mix split in three), LEFT, RIGHT,
-SIDE, or AUX 1-3 - extra stereo inputs (sidechains in the DAW; in the standalone the interface's inputs 3-8, so four
-instruments can be drawn at once). **OVERLOAD** (ПЕРЕГРУЗ) is stamped when a channel clips.
+Every channel also has its own **SOURCE**: MIX, LOW, MID, HIGH (the mix split in three), LEFT, RIGHT, SIDE, or AUX 1-3 -
+extra stereo inputs (sidechains in the DAW; in the standalone the interface's inputs 3-8, so four instruments can move
+four constructions). **OVERLOAD** (ПЕРЕГРУЗ) is stamped when a channel clips.
 
 ## Download
 
@@ -63,15 +59,16 @@ instruments can be drawn at once). **OVERLOAD** (ПЕРЕГРУЗ) is stamped wh
 
 ## Bedienung
 
-- **Kanal anklicken:** auswählen (rote Ecken), seine MODULE und SOURCE stehen rechts. **Doppelklick:** nur dieser
-  Kanal groß, noch ein Doppelklick: wieder alle vier. **Rechtsklick auf einen Kanal:** Modul, Quelle, Ansicht.
+- **VIEW 1 / 2 / 4:** eine, zwei oder vier Konstruktionen. **Kanal anklicken:** auswählen (rote Ecken), sein STYLE und
+  seine SOURCE stehen rechts. **Doppelklick:** nur dieser Kanal groß, noch ein Doppelklick: wieder alle vier.
+  **Rechtsklick auf einen Kanal:** Stil, Quelle, Ansicht.
 - **Regler:** ziehen (Shift: fein), Doppelklick: Grundwert, Mausrad. **Felder:** klicken = weiter, Shift-Klick =
   zurück. **Rechtsklick auf einen Regler:** MIDI Learn (in der DAW deren Menü, in der Standalone-App das eigene:
   *MIDI Learn*, dann einen Regler am Controller bewegen).
-- **LEVEL** wie stark das Signal gezeichnet wird, **TIME** wie viel Zeit ein Bild zeigt, **TRAIL** das Nachleuchten,
-  **CAMERA** wie schnell die Kamera um die Konstruktion fährt, **ORGANISM** wie stark V0LN4 auf die Musik reagiert,
-  **PATINA** wie gebraucht das Papier ist (Knicke, Kaffeering, Staub, ausgeblichene Ränder).
-- **Tasten:** `1`–`4` Kanal, `Q` einer / vier, `M` nächstes Modul, `S` nächste Quelle, `Leertaste` FREEZE,
+- **LEVEL** die Empfindlichkeit, **CAMERA** wie schnell sich die Konstruktionen drehen, **ORGANISM** wie stark V0LN4 auf
+  die Musik reagiert, **FORMS** wie oft sie ihre Form wechseln, **CRT** die Röhre (Scanlines, dunkle Ecken; 0 = ganz
+  sauber), **PATINA** wie gebraucht das Papier ist (Knicke, Kaffeering, Staub, ausgeblichene Ränder).
+- **Tasten:** `1`–`4` Kanal, `Q` einer / vier, `M` nächster Stil, `S` nächste Quelle, `Leertaste` FREEZE,
   `H` Regler aus- und einblenden (für ein sauberes Bild), `F` Vollbild (Standalone-App, `ESC` beendet es).
 - **Livestream:** in OBS „Fensteraufnahme“ auf das V0LN4-Fenster, mit `H` die Regler ausblenden.
 
@@ -85,7 +82,7 @@ cmake --build build --config Release
 ```
 
 JUCE 8 comes from GitHub. `tools/render`: V0LN4 without a DAW - `v0_test` (its checks) and `v0_render` (techno and a
-soft pad played into it, every module drawn; `v0_render shots film` also writes a film's frames).
+soft pad played into it, every view and style drawn; `v0_render shots film` also writes a film's frames).
 
 ## License
 

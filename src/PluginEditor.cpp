@@ -277,9 +277,9 @@ Rail::Rail(V0Editor &e) : mood(e), ed(e)
     auto ch = [&e](const char *what) { return [&e, w = juce::String(what)] { return w + juce::String(e.focus() + 1); }; };
     ctls.push_back(std::make_unique<Segments>(e, fixed("view"), "VIEW"));
     ctls.push_back(std::make_unique<Segments>(e, fixed("focus"), "CHANNEL"));
-    ctls.push_back(std::make_unique<Field>(e, ch("mod"), "MODULE"));
+    ctls.push_back(std::make_unique<Field>(e, ch("style"), "STYLE"));
     ctls.push_back(std::make_unique<Field>(e, ch("src"), "SOURCE"));
-    const char *knobs[6][2] = { { "level", "LEVEL" }, { "time", "TIME" }, { "trail", "TRAIL" }, { "camera", "CAMERA" }, { "organism", "ORGANISM" }, { "patina", "PATINA" } };
+    const char *knobs[6][2] = { { "level", "LEVEL" }, { "camera", "CAMERA" }, { "organism", "ORGANISM" }, { "forms", "FORMS" }, { "crt", "CRT" }, { "patina", "PATINA" } };
     for (int i = 0; i < 6; i++) {
         auto k = std::make_unique<Knob>(e, fixed(knobs[i][0]), knobs[i][1]);
         k->seed = i * 37 + 5;
@@ -426,9 +426,14 @@ void V0Editor::layout()
     visual = getLocalBounds().toFloat().withTrimmedRight((float)rail.getWidth());
     panels.clear();
     auto area = visual.reduced(10.0f);
-    if (proc.choice("view") == 0)
+    const int view = proc.choice("view");
+    if (view == 0)
         panels.push_back(area);
-    else {
+    else if (view == 1) {
+        const float gap = 8.0f, w = (area.getWidth() - gap) * 0.5f;
+        panels.push_back(area.withWidth(w));
+        panels.push_back(area.withTrimmedLeft(w + gap));
+    } else {
         const float gap = 8.0f, w = (area.getWidth() - gap) * 0.5f, h = (area.getHeight() - gap) * 0.5f;
         for (int k = 0; k < NCH; k++)
             panels.push_back({ area.getX() + (float)(k % 2) * (w + gap), area.getY() + (float)(k / 2) * (h + gap), w, h });
@@ -444,6 +449,13 @@ void V0Editor::ensureLayers(float phys)
         layerScale = s;
         ink = juce::Image(juce::Image::ARGB, iw, ih, true);
         top = juce::Image(juce::Image::ARGB, iw, ih, true);
+        scanlines = juce::Image(juce::Image::ARGB, w, h, true);
+        juce::Graphics sg(scanlines);
+        sg.setColour(juce::Colours::black.withAlpha(0.2f));
+        for (int y = 0; y < h; y += 3) sg.fillRect(0, y, w, 1);
+        juce::ColourGradient vg(juce::Colours::transparentBlack, (float)w * 0.5f, (float)h * 0.5f, juce::Colour(0x80000410), 0, 0, true);
+        sg.setGradientFill(vg);
+        sg.fillAll();
     }
     float patina = std::round(proc.value("patina") * 10.0f) / 10.0f;
     juce::String key = juce::String(w) + "x" + juce::String(h) + "/" + juce::String(patina) + "/" + juce::String(proc.choice("view")) + "/"
@@ -475,7 +487,7 @@ void V0Editor::frame(double now)
     if (!frozen) organism.update(views[(size_t)moodCh], dt);
     if (organism.strobe() && organism.pulse > 0.99f && lastPulse <= 0.99f) flash = 1.0f;
     lastPulse = organism.pulse;
-    int want = (proc.choice("view") == 0 ? 1 : NCH);
+    const int want = proc.choice("view") == 0 ? 1 : proc.choice("view") == 1 ? 2 : NCH;
     if ((int)panels.size() != want || rail.widthFor(getHeight()) != rail.getWidth()) resized();
     rail.refresh();
     repaint();
@@ -493,9 +505,7 @@ void V0Editor::paint(juce::Graphics &g)
     const bool frozen = proc.choice("freeze") != 0;
     const bool single = panels.size() == 1;
     if (!frozen) {
-        float T = proc.value("trail") * organism.trailScale();
-        if (T <= 0.01f || flash >= 0.999f) ink.clear(ink.getBounds());
-        else ink.multiplyAllAlphas(std::pow(juce::jmin(0.965f, 0.55f + 0.42f * T), dt * 60.0f));
+        ink.clear(ink.getBounds());   /* sharp, frame by frame: no afterglow, no blur */
         top.clear(top.getBounds());
         juce::Graphics gi(ink), gt(top);
         gi.addTransform(juce::AffineTransform::scale(layerScale));
@@ -508,21 +518,28 @@ void V0Editor::paint(juce::Graphics &g)
             DrawCtx c{ gi, gt, panels[i].reduced(4.0f), views[(size_t)k], organism };
             c.channel = k;
             c.source = proc.choice(chId("src", k));
-            c.module = proc.choice(chId("mod", k));
-            c.timeMs = proc.value("time");
+            c.style = proc.choice(chId("style", k));
+            c.forms = proc.value("forms");
             c.camera = proc.value("camera");
             c.dt = dt;
             c.t = clock;
-            c.big = single;
+            c.big = panels.size() <= 2;
             c.selected = !single && k == focus();
-            if (c.module == MOD_WAVE) drawWave(c);
-            else if (c.module == MOD_XY) drawXY(c);
-            else constructs[(size_t)k]->draw(c);
+            constructs[(size_t)k]->draw(c);
             drawChrome(c);
         }
     }
     g.drawImage(ink, bounds);
     g.drawImage(top, bounds);
+    /* CRT: a faint second image a pixel over (the tube's convergence), scanlines, the tube's dark corners */
+    if (const float crt = proc.value("crt"); crt > 0.01f) {
+        g.setOpacity(0.14f * crt);
+        g.drawImage(ink, bounds.translated(1.0f, 0.0f));
+        g.drawImage(top, bounds.translated(1.0f, 0.0f));
+        g.setOpacity(crt);
+        g.drawImage(scanlines, bounds);
+        g.setOpacity(1.0f);
+    }
 
     /* the frames: each channel's border, the sheet's double border */
     g.setColour(col::chalk.withAlpha(0.5f));
@@ -556,11 +573,11 @@ void V0Editor::step(const juce::String &id, int by)
 
 void V0Editor::toggleView(int channel)
 {
-    if (proc.choice("view") == 1) {
+    if (proc.choice("view") != 0) {
         if (channel >= 0) proc.set("focus", (float)channel);
         proc.set("view", 0.0f);
     } else
-        proc.set("view", 1.0f);
+        proc.set("view", 2.0f);
 }
 
 void V0Editor::toggleRail()
@@ -589,7 +606,7 @@ void V0Editor::channelMenu(int k)
     if (k < 0) return;
     juce::PopupMenu m, mods, srcs;
     m.addSectionHeader("CHANNEL " + juce::String(k + 1));
-    for (int i = 0; i < NMOD; i++) m.addItem(100 + i, moduleNames()[i], true, proc.choice(chId("mod", k)) == i);
+    for (int i = 0; i < NSTY; i++) m.addItem(100 + i, styleNames()[i], true, proc.choice(chId("style", k)) == i);
     for (int i = 0; i < NSRC; i++) srcs.addItem(200 + i, sourceNames()[i], true, proc.choice(chId("src", k)) == i);
     m.addSubMenu("Source", srcs);
     m.addSeparator();
@@ -600,7 +617,7 @@ void V0Editor::channelMenu(int k)
     m.showMenuAsync(juce::PopupMenu::Options().withTargetScreenArea({ juce::Desktop::getMousePosition(), juce::Desktop::getMousePosition() }),
                     [self, k](int r) {
                         if (!self) return;
-                        if (r >= 100 && r < 100 + NMOD) self->proc.set(chId("mod", k), (float)(r - 100));
+                        if (r >= 100 && r < 100 + NSTY) self->proc.set(chId("style", k), (float)(r - 100));
                         if (r >= 200 && r < 200 + NSRC) self->proc.set(chId("src", k), (float)(r - 200));
                         if (r == 1) self->toggleView(k);
                         if (r == 2) self->toggleRail();
@@ -627,7 +644,7 @@ bool V0Editor::keyPressed(const juce::KeyPress &key)
     auto c = juce::CharacterFunctions::toLowerCase(key.getTextCharacter());
     if (c >= '1' && c <= '4') { proc.set("focus", (float)(c - '1')); return true; }
     if (c == 'q') { toggleView(focus()); return true; }
-    if (c == 'm') { step(chId("mod", focus()), 1); return true; }
+    if (c == 'm') { step(chId("style", focus()), 1); return true; }
     if (c == 's') { step(chId("src", focus()), 1); return true; }
     if (c == ' ') { proc.set("freeze", proc.choice("freeze") ? 0.0f : 1.0f); return true; }
     if (c == 'h') { toggleRail(); return true; }

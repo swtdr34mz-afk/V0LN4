@@ -2,200 +2,13 @@
  * Copyright (C) 2026 swtdr34mz (V0LN4) */
 #include "Modules.h"
 #include <cmath>
+#include <algorithm>
 
 namespace v0
 {
 static constexpr float PI = juce::MathConstants<float>::pi;
 
 static juce::String db(float v) { return (v >= 0 ? "+" : juce::String(juce::CharPointer_UTF8("\xe2\x88\x92"))) + juce::String(std::abs(v), 1); }
-
-/* the hatched spectrum on its diagonal (a section in a technical drawing) */
-static void spectrum(DrawCtx &c, juce::Point<float> base, float angle, float maxH, float barW)
-{
-    auto &g = c.top;
-    juce::Graphics::ScopedSaveState ss(g);
-    g.addTransform(juce::AffineTransform::rotation(angle).translated(base));
-    const auto &bars = c.v.bars;
-    const float e = 0.6f + 0.6f * c.o.E();
-    for (int i = 0; i < ChannelView::NBARS; i++) {
-        float h = juce::jmax(2.0f, bars[(size_t)i] * maxH * e), x = (float)i * barW * 1.35f;
-        juce::Rectangle<float> b(x, -h, barW, h);
-        g.setColour(col::chalk.withAlpha(0.42f));
-        g.drawRect(b, 0.8f);
-        juce::Graphics::ScopedSaveState s2(g);
-        g.reduceClipRegion(b.toNearestInt());
-        g.setColour(col::chalk.withAlpha(0.2f + 0.25f * c.o.H()));
-        float step = juce::jmap(c.o.H(), 6.0f, 3.0f);
-        for (float k = -barW; k < h + barW; k += step) g.drawLine(x, -k, x + barW, -k - barW, 0.7f);
-    }
-    g.setColour(col::chalk.withAlpha(0.45f));
-    g.drawLine(-6.0f, 0.0f, (float)ChannelView::NBARS * barW * 1.35f + 6.0f, 0.0f, 0.8f);
-}
-
-void drawWave(DrawCtx &c)
-{
-    const auto &v = c.v;
-    const auto &r = c.r;
-    const auto &o = c.o;
-    const int size = (int)v.L.size();
-    int n = juce::jlimit(64, size / 2, (int)(c.timeMs * 0.001 * v.sr));
-
-    /* the trigger: a rising zero crossing, so the wave stands still */
-    int start = size - n;
-    {
-        const int look = juce::jmin(start - 1, juce::jmax(4096, n * 2));
-        float pk = 1.0e-4f;
-        for (int i = size - n; i < size; i++) pk = juce::jmax(pk, std::abs(v.L[(size_t)i] + v.R[(size_t)i]));
-        bool armed = false;
-        for (int i = size - n - look; i <= size - n; i++) {
-            float m = v.L[(size_t)i] + v.R[(size_t)i];
-            if (m < -0.05f * pk) armed = true;
-            else if (armed && m >= 0.0f) { start = i; armed = false; }
-        }
-    }
-
-    const float sway = o.sway();
-    const float mid = r.getCentreY() + std::sin(o.breath) * sway * r.getHeight() * 0.035f;
-    const float amp = r.getHeight() * 0.36f * (1.0f + std::sin(o.breath * 0.5f) * 0.05f * sway);
-    const float x0 = r.getX() + 8.0f, x1 = r.getRight() - (c.big ? 18.0f : 8.0f);
-    const int npts = juce::jlimit(32, 600, (int)((x1 - x0) / (c.big ? 3.0f : 3.5f)));
-    std::vector<float> ys((size_t)npts);
-    for (int k = 0; k < npts; k++) {
-        int a = start + (int)((long long)n * k / npts), b = start + (int)((long long)n * (k + 1) / npts);
-        float best = 0.5f * (v.L[(size_t)a] + v.R[(size_t)a]);
-        for (int i = a + 1; i < juce::jmax(a + 1, b); i++) {
-            float m = 0.5f * (v.L[(size_t)i] + v.R[(size_t)i]);
-            if (std::abs(m) > std::abs(best)) best = m;
-        }
-        ys[(size_t)k] = best;
-    }
-    /* soft music: the line is smoothed (a brush), hard music: every edge stays */
-    int rad = juce::roundToInt(o.soft() * o.soft() * 4.0f);
-    if (rad > 0) {
-        std::vector<float> sm(ys.size());
-        for (int k = 0; k < npts; k++) {
-            float s = 0; int cnt = 0;
-            for (int j = juce::jmax(0, k - rad); j <= juce::jmin(npts - 1, k + rad); j++) { s += ys[(size_t)j]; cnt++; }
-            sm[(size_t)k] = s / (float)cnt;
-        }
-        ys.swap(sm);
-    }
-    Pts pts;
-    pts.reserve((size_t)npts);
-    int top = 0;
-    for (int k = 0; k < npts; k++) {
-        float x = x0 + (x1 - x0) * (float)k / (float)(npts - 1) + std::sin(o.breath + (float)k * 0.02f) * sway * 3.0f;
-        float y = juce::jlimit(r.getY() + 4.0f, r.getBottom() - 4.0f, mid - ys[(size_t)k] * amp * v.autoGain);
-        pts.push_back({ x, y });
-        if (y < pts[(size_t)top].y) top = k;
-    }
-
-    /* the spectrum under it, on the diagonal */
-    const float ang = -0.52f;
-    const float barW = c.big ? 12.0f : 7.0f;
-    spectrum(c, { r.getX() + r.getWidth() * 0.05f, r.getBottom() - (c.big ? 22.0f : 12.0f) }, ang, r.getHeight() * 0.26f, barW);
-
-    /* the wave: a navy shadow line under the chalk (as on the poster), then the chalk */
-    const float lw = (c.big ? 2.3f : 1.6f) * o.lineWidth();
-    {
-        juce::Path shadow;
-        for (size_t i = 0; i < pts.size(); i++) i ? shadow.lineTo(pts[i]) : shadow.startNewSubPath(pts[i]);
-        c.ink.setColour(col::navy.withAlpha(0.55f));
-        c.ink.strokePath(shadow, juce::PathStrokeType(lw * 3.2f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-    }
-    chalk(c.ink, pts, col::chalk, lw, o.spread() * (c.big ? 1.0f : 0.8f), 0.95f, c.channel);
-    /* hard music: an echo shifted by the hit */
-    if (o.H() > 0.55f && o.P() > 0.15f) {
-        Pts e = pts;
-        for (auto &p : e) p += { o.P() * 7.0f, o.P() * 5.0f };
-        chalk(c.top, e, col::red, lw * 0.6f, 0.4f, 0.35f * o.P() * o.red(), c.channel + 7);
-    }
-
-    /* the measuring: baseline, peak, the red wedge, the pencil circle, the time */
-    auto &g = c.top;
-    dashed(g, { x0, mid }, { x1, mid }, col::chalk.withAlpha(0.35f), 0.6f, 3.0f, 4.0f);
-    auto pk = pts[(size_t)top];
-    dashed(g, { pk.x, pk.y + 12.0f }, { pk.x, mid }, col::chalk.withAlpha(0.45f), 0.6f);
-    {
-        juce::Graphics::ScopedSaveState ss(g);
-        g.addTransform(juce::AffineTransform::rotation(ang).translated(pk));
-        float len = (c.big ? 150.0f : 70.0f) * (0.25f + 0.75f * v.level) * o.red();
-        juce::Path wedge;
-        wedge.addTriangle(-4.0f, -9.0f, -4.0f, 9.0f, len, 0.0f);
-        g.setColour(col::red.withAlpha(0.5f + 0.4f * v.level));
-        g.fillPath(wedge);
-    }
-    pencilCircle(g, pk, c.big ? 11.0f : 7.0f, col::red.withAlpha(0.9f), 1.2f, c.channel * 31 + (int)(c.t * 2.0));
-    g.setColour(col::red.withAlpha(0.95f));
-    g.setFont(Fonts::get().m(c.big ? 14.0f : 11.0f));
-    juce::String pkText = juce::String(juce::CharPointer_UTF8("ПИК ")) + db(v.peakDb > -99 ? v.peakDb : -99.0f) + juce::String(juce::CharPointer_UTF8(" дБ"));
-    g.drawText(pkText, juce::Rectangle<float>(pk.x + 16.0f, pk.y - (c.big ? 30.0f : 22.0f), 160, 16), juce::Justification::left);
-
-    float tw = (x1 - x0) * 0.25f;
-    juce::String tms = juce::String(c.timeMs * 0.25f, c.timeMs < 40 ? 1 : 0) + juce::String(juce::CharPointer_UTF8(" мс"));
-    dimension(g, { x1 - tw, r.getBottom() - 12.0f }, { x1, r.getBottom() - 12.0f }, tms, col::chalk.withAlpha(0.65f), c.big ? 12.0f : 10.0f);
-}
-
-void drawXY(DrawCtx &c)
-{
-    const auto &v = c.v;
-    const auto &r = c.r;
-    const auto &o = c.o;
-    auto &g = c.top;
-    const auto ctr = r.getCentre().translated(0, -r.getHeight() * 0.04f);
-    const float R = juce::jmin(r.getWidth(), r.getHeight()) * 0.38f;
-
-    /* the protractor */
-    dashed(g, { ctr.x - R, ctr.y }, { ctr.x + R, ctr.y }, col::chalk.withAlpha(0.3f), 0.6f);
-    dashed(g, { ctr.x, ctr.y - R }, { ctr.x, ctr.y + R }, col::chalk.withAlpha(0.3f), 0.6f);
-    g.setColour(col::chalk.withAlpha(0.45f));
-    g.drawEllipse(ctr.x - R, ctr.y - R, R * 2, R * 2, 0.9f);
-    for (int i = 0; i < 72; i++) {
-        float a = (float)i / 72.0f * 2 * PI, l = i % 9 == 0 ? 10.0f : i % 3 == 0 ? 6.0f : 3.0f;
-        g.drawLine(ctr.x + std::cos(a) * R, ctr.y + std::sin(a) * R, ctr.x + std::cos(a) * (R + l), ctr.y + std::sin(a) * (R + l), 0.6f);
-    }
-    for (int s : { -1, 1 }) dashed(g, { ctr.x - R * 0.72f, ctr.y + s * R * 0.72f }, { ctr.x + R * 0.72f, ctr.y - s * R * 0.72f }, col::chalk.withAlpha(0.22f), 0.6f, 2, 5);
-    g.setFont(Fonts::get().m(c.big ? 13.0f : 10.0f));
-    g.setColour(col::chalk.withAlpha(0.7f));
-    g.drawText(juce::String(juce::CharPointer_UTF8("Л")), juce::Rectangle<float>(ctr.x - R * 0.78f - 16, ctr.y - R * 0.78f - 16, 14, 14), juce::Justification::centred);
-    g.drawText(juce::String(juce::CharPointer_UTF8("П")), juce::Rectangle<float>(ctr.x + R * 0.78f + 2, ctr.y - R * 0.78f - 16, 14, 14), juce::Justification::centred);
-
-    /* the figure */
-    const int size = (int)v.L.size();
-    int n = juce::jlimit(256, size / 2, (int)(juce::jmax(10.0f, c.timeMs) * 0.002 * v.sr));
-    int stepN = juce::jmax(1, n / 420);
-    Pts pts;
-    double sl = 0, sr = 0, slr = 0;
-    float sm = 0.4f + 0.55f * o.soft();
-    float px = 0, py = 0;
-    bool first = true;
-    for (int i = size - n; i < size; i += stepN) {
-        float l = v.L[(size_t)i], rr = v.R[(size_t)i];
-        sl += (double)l * l; sr += (double)rr * rr; slr += (double)l * rr;
-        float x = (l - rr) * 0.7071f * v.autoGain, y = -(l + rr) * 0.7071f * v.autoGain;
-        float m = std::sqrt(x * x + y * y);
-        if (m > 1.0f) { x /= m; y /= m; }
-        if (first) { px = x; py = y; first = false; }
-        px += (x - px) * (1.0f - sm * 0.6f);
-        py += (y - py) * (1.0f - sm * 0.6f);
-        pts.push_back({ ctr.x + px * R, ctr.y + py * R });
-    }
-    chalk(c.ink, pts, col::chalk, (c.big ? 1.3f : 1.0f) * o.lineWidth(), o.spread() * 0.7f, 0.75f, c.channel + 3);
-
-    float corr = (sl > 1e-9 && sr > 1e-9) ? (float)(slr / std::sqrt(sl * sr)) : 0.0f;
-    float bx = ctr.x - R, bw = R * 2, by = juce::jmin(r.getBottom() - 16.0f, ctr.y + R + (c.big ? 26.0f : 18.0f));
-    g.setColour(col::chalk.withAlpha(0.6f));
-    g.drawLine(bx, by, bx + bw, by, 0.8f);
-    for (int i = 0; i <= 4; i++) g.drawLine(bx + bw * i / 4.0f, by - 4, bx + bw * i / 4.0f, by + 4, 0.7f);
-    float mx = bx + bw * (corr + 1.0f) * 0.5f;
-    juce::Path tri;
-    tri.addTriangle(mx, by - 2, mx - 6, by - 13, mx + 6, by - 13);
-    g.setColour(col::red.withAlpha(0.9f));
-    g.fillPath(tri);
-    g.setFont(Fonts::get().m(c.big ? 13.0f : 10.0f));
-    g.drawText(juce::String(juce::CharPointer_UTF8("КОРР ")) + (corr >= 0 ? "+" : "-") + juce::String(std::abs(corr), 2),
-               juce::Rectangle<float>(mx + 8, by - 26, 140, 14), juce::Justification::left);
-}
 
 /* ---------------------------------------------------------------------------- construction --- */
 const char *Construct::formName(int f)
@@ -216,7 +29,8 @@ Construct::Construct(int seed) : rnd(seed * 977 + 11)
         auto &n = nodes[(size_t)i];
         n = {};
         n.band = (i * 5 + seed) % 6;
-        n.kind = i % 7 == 0 ? 'c' : i % 3 == 0 ? 'k' : 's';
+        n.kind = i % 5 == 0 ? 'c' : i % 3 == 0 ? 'k' : 's';
+        n.phase = (float)i * 2.39996f;
     }
     form = (seed * 3) % NFORMS;
     build(form, 1.0f);
@@ -362,6 +176,17 @@ void Construct::build(int f, float speed)
     }
     edgesOld = edgesNew;
     edgesNew = e;
+    /* the planes: a node and two of its neighbours (every other node), as far as they span something */
+    faces.clear();
+    {
+        std::vector<std::vector<int>> adj((size_t)N);
+        for (auto &ed : e) { adj[(size_t)ed.a].push_back(ed.b); adj[(size_t)ed.b].push_back(ed.a); }
+        for (int i = 0; i < N; i += 2) {
+            auto &a = adj[(size_t)i];
+            if (a.size() >= 2) faces.push_back({ a[0], i, a[1], a[1] });
+            if (a.size() >= 3 && i % 4 == 0) faces.push_back({ a[1], i, a[2], a[2] });
+        }
+    }
     /* the hubs: three nodes, each casting rays to nodes far from it */
     hubs = { rnd.nextInt(N), rnd.nextInt(N), rnd.nextInt(N) };
     rays.clear();
@@ -374,29 +199,38 @@ void Construct::build(int f, float speed)
     since = 0.0;
 }
 
+/* the four characters: the axis it turns about, how fast and which way its nodes circle, its planes, its tilt */
+struct Persona { float ax, ay, az, spin, faces, tilt; };
+static const Persona personas[NSTY] = { { 0.0f, 1.0f, 0.0f, 1.2f, 0.0f, 0.35f },     /* RODCHENKO: lines, nodes circling */
+                                        { 1.0f, 0.3f, 0.0f, -0.6f, 1.0f, 0.15f },    /* MALEVICH: planes, lying, the other way */
+                                        { 0.3f, 1.0f, 0.4f, 1.8f, 0.6f, 0.5f },      /* TATLIN: hatched, slanted, fast */
+                                        { 0.7f, 0.7f, 0.2f, -1.0f, 1.0f, 0.25f } };  /* LISSITZKY: a tumbling crystal */
+
 void Construct::draw(DrawCtx &c)
 {
     const auto &o = c.o;
     const auto &v = c.v;
     const auto &r = c.r;
-    const float H = o.H(), E = o.E(), dt = juce::jmin(c.dt, 0.05f);
+    const int style = juce::jlimit(0, NSTY - 1, c.style);
+    const auto &per = personas[style];
+    const float H = o.H(), E = o.E(), dt = juce::jmin(c.dt, 0.05f), drive = 0.5f * (H + E);
     const bool hit = o.pulse > 0.99f && lastPulse < 0.99f;
     since += dt;
 
-    /* when it changes: hard music on a strong hit after a few seconds, soft music slowly; a change of mood; or time */
-    const double minGap = juce::jmap(H * 0.6f + E * 0.4f, 5.0f, 2.2f), maxGap = juce::jmap(E, 8.5f, 6.0f);
+    /* when it changes: hard music on a strong hit after a few seconds, soft music slowly; a change of mood; or
+     * time - and FORMS: how often (0: rarely, 1: very often) */
+    const float often = std::pow(2.0f, (0.5f - c.forms) * 2.4f);
+    const double minGap = juce::jmap(H * 0.6f + E * 0.4f, 5.0f, 2.2f) * often, maxGap = juce::jmap(E, 8.5f, 6.0f) * often;
     const bool moodTurn = std::abs(E - lastE) > 0.22f;
     if ((since > minGap && ((hit && v.onsetStrength > 0.35f) || moodTurn)) || since > maxGap) {
         int nf = form;
         while (nf == form) nf = rnd.nextInt(NFORMS);
         build(nf, juce::jmap(H, 0.7f, 3.5f));
         lastE = E;
-        swoop = (rnd.nextBool() ? 1.0f : -1.0f) * (0.4f + 0.5f * H);
     }
-    const double morphLen = juce::jmap(H, 3.2f, 0.7f);
-    morph = juce::jmin(1.0, morph + dt / morphLen);
+    morph = juce::jmin(1.0, morph + dt / juce::jmap(drive, 2.8f, 1.0f));
 
-    /* a hit: a shock wave from a hub (hard music) */
+    /* a hit: a shock wave from a hub */
     if (hit && H > 0.35f) {
         auto &h = nodes[(size_t)hubs[(size_t)rnd.nextInt(3)]];
         shockX = h.px; shockY = h.py; shockZ = h.pz;
@@ -404,146 +238,198 @@ void Construct::draw(DrawCtx &c)
     }
     const float shockAge = (float)(c.t - shockT), shockR = shockAge * (2.2f + 2.0f * H);
 
-    /* the nodes: springs to their targets (soft: slow and fluid, hard: tight and snappy), breathing with their band */
-    const float k = juce::jmap(H, 5.0f, 26.0f), damp = juce::jmap(H, 3.0f, 7.5f);
-    const float sway = o.sway();
+    /* the nodes: soft springs to their targets, each circling its own point (as fast as its character and its band
+     * want), breathing with its band */
+    const float k = 5.0f + 10.0f * drive, damp = 2.6f + 3.0f * drive, sway = o.sway();
     for (int i = 0; i < N; i++) {
         auto &n = nodes[(size_t)i];
         float b = v.bands[(size_t)n.band];
-        float started = (float)(since - n.delay);
-        float tx = n.tx, ty = n.ty, tz = n.tz;
-        float len = std::sqrt(tx * tx + ty * ty + tz * tz) + 1e-3f;
-        float breathe = 1.0f + (b - 0.35f) * (0.18f + 0.3f * H) + std::sin((float)c.t * 0.7f + i) * 0.05f * sway;
-        tx *= breathe; ty *= breathe; tz *= breathe;
-        tx += std::sin((float)c.t * 0.3f + i * 1.7f) * 0.06f * sway;
-        ty += std::sin((float)c.t * 0.23f + i * 2.3f) * 0.06f * sway;
-        if (n.band == 5 && n.kind == 's') { tx += jit((int)(c.t * 60) + i * 13) * 0.05f * b * H; ty += jit((int)(c.t * 60) + i * 17) * 0.05f * b * H; }
-        if (started < 0 && morph < 1.0) continue;   /* not yet set off */
+        n.phase += dt * per.spin * (0.8f + b);
+        float orb = 0.07f * (1.0f + b);
+        float br = 1.0f + (b - 0.35f) * (0.12f + 0.18f * drive);
+        float tx = n.tx * br + std::cos(n.phase) * orb, ty = n.ty * br + std::sin(n.phase * 1.3f) * orb, tz = n.tz * br + std::sin(n.phase) * orb;
+        tx += std::sin((float)c.t * 0.3f + i * 1.7f) * 0.04f * sway;
+        ty += std::sin((float)c.t * 0.23f + i * 2.3f) * 0.04f * sway;
+        if (n.band == 5 && n.kind == 's') { tx += jit((int)(c.t * 60) + i * 13) * 0.04f * b * H; ty += jit((int)(c.t * 60) + i * 17) * 0.04f * b * H; }
+        if (since < n.delay && morph < 1.0) continue;   /* not yet set off */
         float ax = (tx - n.px) * k - n.vx * damp, ay = (ty - n.py) * k - n.vy * damp, az = (tz - n.pz) * k - n.vz * damp;
-        /* the shock wave passing through */
         if (shockAge < 1.5f) {
             float dx = n.px - shockX, dy = n.py - shockY, dz = n.pz - shockZ, d = std::sqrt(dx * dx + dy * dy + dz * dz) + 1e-3f;
             if (std::abs(d - shockR) < 0.18f) {
-                float s = (1.0f - shockAge / 1.5f) * 9.0f * H;
+                float s = (1.0f - shockAge / 1.5f) * 7.0f * H;
                 ax += dx / d * s; ay += dy / d * s; az += dz / d * s;
             }
         }
         n.vx += ax * dt; n.vy += ay * dt; n.vz += az * dt;
+        if (hit) { n.vx += n.px * 1.8f * o.P(); n.vy += n.py * 1.8f * o.P(); n.vz += n.pz * 1.8f * o.P(); }   /* the kick pushes it outwards */
         n.px += n.vx * dt; n.py += n.vy * dt; n.pz += n.vz * dt;
-        (void)len;
     }
 
-    /* the camera: glides with soft music, jumps on the kick with hard music, swoops at each new form */
-    angle += dt * (0.05f + c.camera * 0.6f) * (0.5f + E);
-    if (hit && H > 0.5f && c.camera > 0.02f) snap += PI / 7.0f * (0.5f + H) * (rnd.nextBool() ? 1.0f : -1.0f);
+    /* the camera: turning about the character's own axis, gliding to its speed, a soft push on the kick */
+    const float sign = per.spin < 0 ? -1.0f : 1.0f;
+    const float want = (0.25f + std::abs(per.spin) * 0.12f) * (0.6f + E) * sign * (0.2f + c.camera * 1.6f);
+    angVel += (want - angVel) * (1.0f - std::exp(-dt * 1.5f));
+    angle += angVel * dt;
+    if (hit && c.camera > 0.02f) snap += 0.35f * sign * (0.4f + H);
     lastPulse = o.pulse;
-    float stepA = snap * (1.0f - std::exp(-dt * 14.0f));
+    float stepA = snap * (1.0f - std::exp(-dt * 6.0f));
     angle += stepA;
     snap -= stepA;
-    swoop *= std::exp(-dt * 0.8f);
-    tilt = 0.35f + std::sin((float)c.t * 0.11f) * 0.25f + swoop * (float)(1.0 - morph) + std::sin(o.breath) * 0.08f * sway;
+    tilt += (per.tilt + std::sin((float)c.t * 0.15f + c.channel) * 0.22f - tilt) * (1.0f - std::exp(-dt * 0.8f));
     float rad = 0.0f;
     for (auto &n : nodes) rad = juce::jmax(rad, std::sqrt(n.px * n.px + n.py * n.py + n.pz * n.pz));
     zoom += (juce::jlimit(0.7f, 1.6f, 1.25f / juce::jmax(rad, 0.4f)) - zoom) * (1.0f - std::exp(-dt * 2.0f));
-    const float sc = juce::jmin(r.getWidth(), r.getHeight()) * 0.36f * zoom * (1.0f + 0.1f * o.P() * H);
+    const float sc = juce::jmin(r.getWidth(), r.getHeight()) * 0.36f * zoom * (1.0f + 0.05f * o.P());
     const auto ctr = r.getCentre();
+    const float al = std::sqrt(per.ax * per.ax + per.ay * per.ay + per.az * per.az), ux = per.ax / al, uy = per.ay / al, uz = per.az / al;
     const float ca = std::cos(angle), sa = std::sin(angle), cb = std::cos(tilt), sb = std::sin(tilt);
-    struct P { float x, y, f; };
-    std::vector<P> p((size_t)N);
-    for (int i = 0; i < N; i++) {
-        const auto &n = nodes[(size_t)i];
-        float X = n.px * ca - n.pz * sa, Z = n.px * sa + n.pz * ca;
-        float Y2 = n.py * cb - Z * sb, Z2 = n.py * sb + Z * cb;
+    struct P { float x, y, z, f; };
+    auto project = [&](float px, float py, float pz) {
+        float d = ux * px + uy * py + uz * pz;   /* Rodrigues: about the character's axis */
+        float X = ux * d * (1 - ca) + px * ca + (-uz * py + uy * pz) * sa;
+        float Y = uy * d * (1 - ca) + py * ca + (uz * px - ux * pz) * sa;
+        float Z = uz * d * (1 - ca) + pz * ca + (-uy * px + ux * py) * sa;
+        float Y2 = Y * cb - Z * sb, Z2 = Y * sb + Z * cb;
         float f = 2.8f / (3.4f + Z2);
-        p[(size_t)i] = { ctr.x + X * f * sc, ctr.y + Y2 * f * sc, f };
-    }
+        return P{ ctr.x + X * f * sc, ctr.y + Y2 * f * sc, Z2, f };
+    };
+    std::vector<P> p((size_t)N);
+    for (int i = 0; i < N; i++) p[(size_t)i] = project(nodes[(size_t)i].px, nodes[(size_t)i].py, nodes[(size_t)i].pz);
     auto pt = [&](int i) { return juce::Point<float>(p[(size_t)i].x, p[(size_t)i].y); };
     const float m = (float)morph, me = m * m * (3 - 2 * m);
+    const float lw = c.big ? 1.4f : 1.1f;
+    auto &g = c.ink;
 
-    /* rays: each lit by its band, the bass rays in red pencil; they grow out of the hub after a change */
+    /* the planes (MALEVICH, TATLIN, LISSITZKY), back to front */
+    if (per.faces > 0.0f) {
+        std::vector<std::pair<float, int>> order;
+        for (size_t j = 0; j < faces.size(); j++) {
+            auto &f = faces[j];
+            order.push_back({ (p[(size_t)f[0]].z + p[(size_t)f[1]].z + p[(size_t)f[2]].z) / 3.0f, (int)j });
+        }
+        std::sort(order.begin(), order.end(), [](auto &a, auto &b) { return a.first > b.first; });
+        for (auto &[z, j] : order) {
+            auto &f = faces[(size_t)j];
+            juce::Path path;
+            path.startNewSubPath(pt(f[0]));
+            path.lineTo(pt(f[1]));
+            path.lineTo(pt(f[2]));
+            if (f[3] != f[2]) path.lineTo(pt(f[3]));
+            path.closeSubPath();
+            float b = v.bands[(size_t)(j % 6)], a = me * per.faces;
+            if (style == STY_MALEVICH) {
+                g.setColour(j % 4 == 0 ? col::red.withAlpha((0.2f + 0.3f * b) * a) : j % 3 == 0 ? col::navy.withAlpha(0.6f * a) : col::chalk.withAlpha((0.05f + 0.08f * b) * a));
+                g.fillPath(path);
+            } else if (style == STY_LISSITZKY) {
+                g.setColour(col::navy.withAlpha((0.45f + 0.2f * (z + 1.0f) * 0.5f) * a));
+                g.fillPath(path);
+            } else {
+                juce::Graphics::ScopedSaveState ss(g);
+                g.reduceClipRegion(path);
+                auto bb = path.getBounds();
+                g.setColour(col::chalk.withAlpha(0.3f * a * (0.5f + b)));
+                for (float h = -bb.getHeight(); h < bb.getWidth(); h += 5.0f)
+                    g.drawLine(bb.getX() + h, bb.getY(), bb.getX() + h + bb.getHeight(), bb.getBottom(), 0.6f);
+            }
+        }
+    }
+    /* rays: each lit by its band, the bass rays red; they grow out of the hub after a change */
     for (auto &ry : rays) {
         float b = v.bands[(size_t)ry[2]];
-        float lit = juce::jlimit(0.0f, 1.0f, (b - 0.25f) * 1.6f);
-        if (H > 0.55f) lit = juce::jlimit(0.0f, 1.0f, lit * (0.6f + 0.8f * o.P()));
+        float lit = juce::jlimit(0.0f, 1.0f, (b - 0.22f) * 1.6f);
+        if (E > 0.5f) lit = juce::jlimit(0.0f, 1.0f, lit * (0.6f + 0.8f * o.P()));
         lit *= me;
         if (lit < 0.06f) continue;
         bool bass = ry[2] == 0 || ry[2] == 3;
-        auto col = bass ? col::red.withAlpha(o.red()) : col::chalk;
         auto a = pt(ry[0]), bpt = a + (pt(ry[1]) - a) * me;
-        c.ink.setColour(col.withMultipliedAlpha(0.1f + 0.6f * lit));
-        c.ink.drawLine({ a, bpt }, (0.5f + 1.3f * lit) * (c.big ? 1.0f : 0.8f));
+        g.setColour((bass ? col::red : col::chalk).withAlpha(0.2f + 0.65f * lit));
+        g.drawLine({ a, bpt }, lw * (0.7f + 0.5f * lit));
     }
-    /* the frame: the old edges fade, the new ones grow from both ends */
+    /* the frame: sharp white lines; the old edges fade, the new ones grow from their middle */
     auto edge = [&](const Edge &e, float amount, bool growing) {
         if (amount < 0.02f) return;
         auto a = pt(e.a), b = pt(e.b);
         if (growing && amount < 1.0f) { auto mid = (a + b) * 0.5f; a = mid + (a - mid) * amount; b = mid + (b - mid) * amount; }
         if (e.primary) {
-            c.ink.setColour(col::navy.withAlpha(0.75f * amount));
-            c.ink.drawLine({ a, b }, (c.big ? 4.5f : 3.2f) * o.lineWidth());
-            chalkLine(c.ink, a, b, col::chalk, (c.big ? 1.5f : 1.1f) * o.lineWidth(), o.spread() * 0.6f, 0.9f * amount, e.a + e.b * 7);
+            g.setColour(col::chalk.withAlpha(0.92f * amount));
+            g.drawLine({ a, b }, lw);
         } else
-            dashed(c.ink, a, b, col::chalk.withAlpha(0.5f * amount), 0.9f, 2.0f, 3.0f);
+            dashed(g, a, b, col::chalk.withAlpha(0.55f * amount), 0.8f, 2.0f, 4.0f);
     };
     if (me < 1.0f) for (auto &e : edgesOld) edge(e, 1.0f - me, false);
     for (auto &e : edgesNew) edge(e, me, true);
+    if (style == STY_MALEVICH || style == STY_LISSITZKY)
+        for (auto &f : faces) {
+            juce::Path path;
+            path.startNewSubPath(pt(f[0])); path.lineTo(pt(f[1])); path.lineTo(pt(f[2]));
+            if (f[3] != f[2]) path.lineTo(pt(f[3]));
+            path.closeSubPath();
+            g.setColour(col::chalk.withAlpha(0.35f * me));
+            g.strokePath(path, juce::PathStrokeType(0.7f));
+        }
 
-    /* the nodes: their size breathes with their band; hot ones go red */
+    /* the bubble: a dashed measuring sphere on one node, filled by the bass */
+    {
+        auto q = p[(size_t)bubble];
+        float bR = (14.0f + v.bands[0] * 26.0f) * q.f * (c.big ? 1.0f : 0.7f);
+        const float d[] = { 4.0f, 3.0f };
+        juce::Path circ, dsh;
+        circ.addEllipse(q.x - bR, q.y - bR, bR * 2, bR * 2);
+        juce::PathStrokeType(0.9f).createDashedStroke(dsh, circ, d, 2);
+        c.top.setColour(col::chalk.withAlpha(0.75f));
+        c.top.fillPath(dsh);
+        c.top.setColour(col::chalk.withAlpha(0.3f));
+        c.top.drawEllipse(q.x - bR, q.y - bR * 0.3f, bR * 2, bR * 0.6f, 0.8f);
+        c.top.setColour(col::red.withAlpha(0.9f));
+        c.top.setFont(Fonts::get().m(c.big ? 13.0f : 10.0f));
+        c.top.drawText(juce::String(juce::CharPointer_UTF8("Ø ")) + db(v.rmsDb > -99 ? v.rmsDb : -99.0f) + juce::String(juce::CharPointer_UTF8(" дБ")),
+                       juce::Rectangle<float>(q.x + bR + 5, q.y - bR * 0.6f - 8, 150, 14), juce::Justification::left);
+    }
+    /* the nodes: squares (a white frame, a bright core, a red frame when their band is loud) and small dots */
     for (int i = 0; i < N; i++) {
         const auto &n = nodes[(size_t)i];
         auto q = p[(size_t)i];
         float b = v.bands[(size_t)n.band];
-        if (i == bubble) {
-            float br = (22.0f + v.bands[0] * 34.0f) * q.f * (c.big ? 1.0f : 0.6f);
-            const float d[] = { 5.0f, 4.0f };
-            juce::Path circ, dsh;
-            circ.addEllipse(q.x - br, q.y - br, br * 2, br * 2);
-            juce::PathStrokeType(1.1f).createDashedStroke(dsh, circ, d, 2);
-            c.top.setColour(col::chalk.withAlpha(0.8f));
-            c.top.fillPath(dsh);
-            c.top.setColour(col::chalk.withAlpha(0.3f));
-            c.top.drawEllipse(q.x - br, q.y - br * 0.3f, br * 2, br * 0.6f, 0.8f);
-            c.top.setColour(col::red.withAlpha(0.9f));
-            c.top.setFont(Fonts::get().m(c.big ? 13.0f : 10.0f));
-            c.top.drawText(juce::String(juce::CharPointer_UTF8("Ø ")) + db(v.rmsDb > -99 ? v.rmsDb : -99.0f) + juce::String(juce::CharPointer_UTF8(" дБ")),
-                           juce::Rectangle<float>(q.x + br + 6, q.y - br * 0.8f - 8, 150, 14), juce::Justification::left);
-        }
-        float s = (n.kind == 'c' ? 4.2f : n.kind == 'k' ? 2.6f : 2.0f) * q.f * (c.big ? 1.0f : 0.75f) * (0.8f + 0.7f * b);
-        bool hot = b > 0.72f;
+        bool hot = b > 0.7f;
         if (n.kind == 'c') {
-            c.ink.setColour(col::navy.withAlpha(0.9f));
-            c.ink.fillRect(q.x - s, q.y - s, s * 2, s * 2);
-            c.ink.setColour((hot ? col::red : col::chalk).withAlpha(0.9f));
-            c.ink.drawRect(q.x - s, q.y - s, s * 2, s * 2, 1.0f);
+            float s = 3.4f * q.f * (c.big ? 1.0f : 0.85f);
+            c.top.setColour(col::navy.withAlpha(0.95f));
+            c.top.fillRect(q.x - s, q.y - s, s * 2, s * 2);
+            c.top.setColour(col::chalk.withAlpha(0.95f));
+            c.top.drawRect(q.x - s, q.y - s, s * 2, s * 2, 1.0f);
+            c.top.fillRect(q.x - s * 0.4f, q.y - s * 0.4f, s * 0.8f, s * 0.8f);
+            if (hot) {
+                c.top.setColour(col::red.withAlpha(0.9f));
+                c.top.drawRect(q.x - s - 3, q.y - s - 3, s * 2 + 6, s * 2 + 6, 1.0f);
+            }
         } else {
-            c.ink.setColour(n.kind == 'k' ? (hot ? col::red : col::chalk).withAlpha(0.95f) : col::navy.withAlpha(0.9f));
-            c.ink.fillEllipse(q.x - s, q.y - s, s * 2, s * 2);
-            c.ink.setColour((hot ? col::red : col::chalk).withAlpha(0.8f));
-            c.ink.drawEllipse(q.x - s, q.y - s, s * 2, s * 2, 0.8f);
+            float s = 1.8f * q.f * (c.big ? 1.0f : 0.85f);
+            c.top.setColour(n.kind == 'k' ? col::navy.withAlpha(0.9f) : (hot ? col::red : col::chalk).withAlpha(0.95f));
+            c.top.fillEllipse(q.x - s, q.y - s, s * 2, s * 2);
+            c.top.setColour(col::chalk.withAlpha(0.85f));
+            c.top.drawEllipse(q.x - s, q.y - s, s * 2, s * 2, 0.8f);
         }
     }
-    /* the shock wave, drawn: a red pencil ring spreading from where it started */
+    /* the shock wave: a thin red ring spreading from where it started */
     if (shockAge < 0.6f && H > 0.35f) {
-        float X = shockX * ca - shockZ * sa, Z = shockX * sa + shockZ * ca, Y2 = shockY * cb - Z * sb, Z2 = shockY * sb + Z * cb, f = 2.8f / (3.4f + Z2);
-        juce::Point<float> sp(ctr.x + X * f * sc, ctr.y + Y2 * f * sc);
-        c.top.setColour(col::red.withAlpha(0.6f * (1.0f - shockAge / 0.6f) * o.red()));
-        float rr = shockR * sc * f * 0.6f;
-        c.top.drawEllipse(sp.x - rr, sp.y - rr, rr * 2, rr * 2, 1.2f);
+        auto sp = project(shockX, shockY, shockZ);
+        c.top.setColour(col::red.withAlpha(0.55f * (1.0f - shockAge / 0.6f) * o.red()));
+        float rr = shockR * sc * sp.f * 0.6f;
+        c.top.drawEllipse(sp.x - rr, sp.y - rr, rr * 2, rr * 2, 1.0f);
     }
-    /* the form's name and a hub's label, pencilled in */
-    auto &g = c.top;
+    /* a hub's label on its leader line, the form's name */
+    auto &t = c.top;
     auto h = pt(hubs[0]);
-    g.setColour(col::chalk.withAlpha(0.55f));
-    g.drawLine(h.x + 8, h.y + 8, h.x + 40, h.y + 34, 0.6f);
-    g.drawLine(h.x + 40, h.y + 34, h.x + 120, h.y + 34, 0.6f);
-    g.setColour(col::chalk.withAlpha(0.8f));
-    g.setFont(Fonts::get().m(c.big ? 13.0f : 10.0f));
-    g.drawText(juce::String(juce::CharPointer_UTF8("УЗЕЛ ")) + juce::String(changes) + juce::String(juce::CharPointer_UTF8(" · ")) + juce::String(juce::roundToInt(v.bands[0] * 100)) + "%",
-               juce::Rectangle<float>(h.x + 42, h.y + 18, 160, 14), juce::Justification::left);
-    float na = 0.45f + 0.5f * (1.0f - me);
-    g.setColour(col::red.withAlpha(na));
-    g.setFont(Fonts::get().m(c.big ? 14.0f : 10.5f));
-    g.drawText(juce::String(juce::CharPointer_UTF8("ФОРМА ")) + juce::String(changes) + ": " + juce::String(juce::CharPointer_UTF8(formCyrillic(form))) + " / " + formName(form),
+    t.setColour(col::chalk.withAlpha(0.55f));
+    t.drawLine(h.x + 6, h.y + 6, h.x + 30, h.y + 26, 0.6f);
+    t.drawLine(h.x + 30, h.y + 26, h.x + (c.big ? 130.0f : 95.0f), h.y + 26, 0.6f);
+    t.setColour(col::chalk.withAlpha(0.85f));
+    t.setFont(Fonts::get().m(c.big ? 13.0f : 10.0f));
+    t.drawText(juce::String(juce::CharPointer_UTF8("УЗЕЛ А · ")) + juce::String(juce::roundToInt(v.bands[0] * 100)) + "%",
+               juce::Rectangle<float>(h.x + 32, h.y + 11, 160, 14), juce::Justification::left);
+    t.setColour(col::red.withAlpha(0.45f + 0.5f * (1.0f - me)));
+    t.setFont(Fonts::get().m(c.big ? 14.0f : 10.5f));
+    t.drawText(juce::String(juce::CharPointer_UTF8("ФОРМА ")) + juce::String(changes) + ": " + juce::String(juce::CharPointer_UTF8(formCyrillic(form))) + " / " + formName(form),
                juce::Rectangle<float>(r.getX() + 12, r.getBottom() - (c.big ? 28.0f : 20.0f), r.getWidth() - 24, 16), juce::Justification::left);
 }
 
@@ -559,7 +445,7 @@ void drawChrome(DrawCtx &c)
     g.drawText(name, juce::Rectangle<float>(r.getX() + 12, r.getY() + 8, r.getWidth() - 24, 18), juce::Justification::left);
     g.setColour(col::chalk.withAlpha(0.45f));
     g.setFont(Fonts::get().m(c.big ? 11.0f : 9.5f));
-    g.drawText(juce::String(juce::CharPointer_UTF8(moduleCyrillic(c.module))) + " / " + moduleNames()[c.module],
+    g.drawText(juce::String(juce::CharPointer_UTF8(styleCyrillic(c.style))) + " / " + styleNames()[c.style],
                juce::Rectangle<float>(r.getX() + 12, r.getY() + (c.big ? 26.0f : 22.0f), r.getWidth() - 24, 14), juce::Justification::left);
 
     if (c.v.overload > 0.0f)

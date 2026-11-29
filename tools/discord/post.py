@@ -12,7 +12,7 @@ import json, os, re, sys, urllib.request
 
 REPO = "swtdr34mz-afk/V0LN4"
 NAME = "V0LN4"
-INTRO = "V0LN4 is an oscilloscope that feels your music - a live visual drawn on an old blueprint (VST3, AU, LV2, standalone)."
+INTRO = "V0LN4 is a live visual for your music: living constructions in space, moved by your sound (VST3, AU, LV2, standalone)."
 COLOR = 0xE2462F                        # the red pencil
 FOOTER = "SWTD AUDIO · swtdr34mz"
 
@@ -73,7 +73,7 @@ def main():
             "url": f"https://github.com/{REPO}/releases/tag/v{v}",
             "description": desc[:4000],
             "color": COLOR,
-            "image": {"url": f"https://raw.githubusercontent.com/{REPO}/v{v}/docs/quad-techno.png"},
+            "image": {"url": f"https://raw.githubusercontent.com/{REPO}/v{v}/docs/four-techno.png"},
             "footer": {"text": FOOTER}}]}, dry)
     elif kind == "news":
         meta, body = front(what)

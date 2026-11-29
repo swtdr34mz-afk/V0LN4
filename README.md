@@ -33,8 +33,10 @@ over ENERGY x HARDNESS (CALM, TENSION, FLOW, STORM). **ORGANISM** sets how stron
 - **WAVE** (ВОЛНА) - the oscilloscope: the wave in chalk, held still by its trigger; its spectrum as hatched bars on
   the diagonal; the red wedge and the red pencil at its peak, the peak and the time measured on the drawing
 - **X/Y** (ФИГУРА) - left against right (a goniometer) in a drafted protractor, the correlation measured
-- **CONSTRUCT** (КОНСТРУКЦИЯ) - a construction in space: a mast, arms, chains and nodes; six bands light its rays,
-  the bass fills its bubble, a camera goes round it
+- **CONSTRUCT** (КОНСТРУКЦИЯ) - a living construction in space. It changes its form again and again (a Tatlin
+  tower, a sphere, a lattice, gyroscope rings, a rolling surface, a burst, a chain, a mast - each time a little
+  different), its nodes travel to the new form one after another; they breathe with six bands, the kick sends shock
+  waves through it, the bass fills its bubble. The music decides when it changes; a camera goes round it
 
 Every channel has its own module and its own **SOURCE**: MIX, LOW, MID, HIGH (the mix split in three), LEFT, RIGHT,
 SIDE, or AUX 1-3 - extra stereo inputs (sidechains in the DAW; in the standalone the interface's inputs 3-8, so four

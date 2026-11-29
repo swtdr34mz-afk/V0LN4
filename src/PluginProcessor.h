@@ -97,6 +97,10 @@ private:
     struct ChannelDsp { v0::Svf l1[2], l2[2], m1[2], m2[2], h1[2], h2[2]; };
     std::array<ChannelDsp, v0::NCH> dsp;
     std::array<int, v0::NCH> lastSrc{};
+    /* looked up once (no strings, no allocations on the audio thread) */
+    std::vector<juce::RangedAudioParameter *> learnParams;
+    std::array<juce::RangedAudioParameter *, v0::NCH> srcParams{};
+    juce::RangedAudioParameter *levelParam = nullptr;
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
     void handleMidi(const juce::MidiMessage &m);
 

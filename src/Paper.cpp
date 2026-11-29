@@ -8,13 +8,15 @@ namespace v0
 {
 const Fonts &Fonts::get()
 {
-    static Fonts f = [] {
-        Fonts x;
-        x.mono = juce::Typeface::createSystemTypefaceFor(BinaryData::AnonymousProBold_ttf, BinaryData::AnonymousProBold_ttfSize);
-        x.sans = juce::Typeface::createSystemTypefaceFor(BinaryData::FiraSansBold_ttf, BinaryData::FiraSansBold_ttfSize);
+    /* made once and never freed on purpose: a static typeface freed while the host unloads the plugin (after JUCE
+     * has shut down) can crash the host as it quits or removes V0LN4 */
+    static Fonts *f = [] {
+        auto *x = new Fonts();
+        x->mono = juce::Typeface::createSystemTypefaceFor(BinaryData::AnonymousProBold_ttf, BinaryData::AnonymousProBold_ttfSize);
+        x->sans = juce::Typeface::createSystemTypefaceFor(BinaryData::FiraSansBold_ttf, BinaryData::FiraSansBold_ttfSize);
         return x;
     }();
-    return f;
+    return *f;
 }
 
 float jit(int i)

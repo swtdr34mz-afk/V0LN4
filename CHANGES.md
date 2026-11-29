@@ -5,6 +5,10 @@ The newest first. To release a new version: raise the number in VERSION and put 
 main the release is made by itself (auto-release.yml), the downloads are built into it, and the website and the
 Discord post follow.
 
+## 0.2.1
+- Fix: V0LN4 could crash Ableton Live. It now draws without OpenGL on every system (the picture is the same), and it no longer leaves anything behind that could crash a DAW when it quits or removes V0LN4.
+- The audio part is leaner (no lookups or allocations while the sound runs).
+
 ## 0.2.0
 - V0LN4 is all about the constructions now: one, two or four living constructions in space, drawn sharp like a 1980s vector animation (thin white lines, red rays, square nodes - no blur, no afterglow). WAVE and X/Y are gone.
 - The constructions change their form again and again (a Tatlin tower, a sphere, a lattice, gyroscope rings, a rolling surface, a burst, a chain, a mast - each time a little different); the nodes travel to the new form one after another, circle their own points and breathe with six bands; the kick sends shock waves through them.

@@ -111,6 +111,9 @@ V0Processor::V0Processor()
       apvts(*this, nullptr, "V0LN4", createLayout())
 {
     for (auto &c : ccMap) c.store(-1);
+    for (auto &id : learnable()) learnParams.push_back(param(id));
+    for (int k = 0; k < NCH; k++) srcParams[(size_t)k] = param(chId("src", k));
+    levelParam = param("level");
     int w, h;
     lastWindow(w, h);
     uiW.store(w);
@@ -197,9 +200,8 @@ void V0Processor::handleMidi(const juce::MidiMessage &m)
         learning.store(-1);
     }
     int idx = ccMap[(size_t)cc].load();
-    auto ids = learnable();
-    if (idx < 0 || idx >= ids.size()) return;
-    if (auto *p = param(ids[idx])) {
+    if (idx < 0 || idx >= (int)learnParams.size()) return;
+    if (auto *p = learnParams[(size_t)idx]) {
         float n = (float)v / 127.0f;
         if (std::abs(p->getValue() - n) > 1.0e-4f) p->setValueNotifyingHost(n);
     }
@@ -221,12 +223,13 @@ void V0Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuffe
             if (b.getNumChannels() > 0) { al[a] = b.getReadPointer(0); ar[a] = b.getNumChannels() > 1 ? b.getReadPointer(1) : al[a]; }
         }
     }
-    const float gain = juce::Decibels::decibelsToGain(value("level"));
+    const float gain = juce::Decibels::decibelsToGain(levelParam->convertFrom0to1(levelParam->getValue()));
 
     for (int k = 0; k < NCH; k++) {
         auto &ring = rings[(size_t)k];
         auto &d = dsp[(size_t)k];
-        int src = choice(chId("src", k));
+        auto *sp = srcParams[(size_t)k];
+        int src = juce::jlimit(0, NSRC - 1, (int)std::lround(sp->convertFrom0to1(sp->getValue())));
         if (src != lastSrc[(size_t)k]) {   /* a new source: its filters start from silence */
             lastSrc[(size_t)k] = src;
             for (int c = 0; c < 2; c++)

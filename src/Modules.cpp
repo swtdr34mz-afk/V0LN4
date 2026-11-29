@@ -198,32 +198,180 @@ void drawXY(DrawCtx &c)
 }
 
 /* ---------------------------------------------------------------------------- construction --- */
-Construct::Construct(int seed)
+const char *Construct::formName(int f)
 {
-    juce::Random rnd(seed * 977 + 11);
-    auto add = [&](float x, float y, float z, char k, int b) { nodes.push_back({ x, y, z, k, b }); return (int)nodes.size() - 1; };
-    std::vector<int> mast, arm, chain, sats;
-    float lean = (rnd.nextFloat() - 0.5f) * 0.3f;
-    for (int i = 0; i < 9; i++) mast.push_back(add(-0.25f + i * (0.07f + lean * 0.1f), -0.9f + i * 0.2f, 0.05f * i - 0.2f, 'k', i % 6));
-    for (int i = 0; i < 6; i++) arm.push_back(add(0.15f + i * 0.18f, 0.35f - i * 0.04f + lean, -0.4f + i * 0.12f, 'k', (i + 2) % 6));
-    for (int i = 0; i < 7; i++) chain.push_back(add(-1.05f + i * 0.12f, 0.25f + i * 0.09f, 0.5f - i * 0.05f, 's', (i + 1) % 6));
-    for (int i = 0; i < 14; i++) {
-        float a = rnd.nextFloat() * 2 * PI, rr = 0.7f + rnd.nextFloat() * 0.6f, y = (rnd.nextFloat() - 0.5f) * 1.8f;
-        sats.push_back(add(std::cos(a) * rr, y, std::sin(a) * rr, rnd.nextFloat() < 0.4f ? 'c' : 's', i % 6));
+    static const char *n[] = { "TOWER", "SPHERE", "LATTICE", "GYROSCOPE", "SURFACE", "BURST", "CHAIN", "MAST" };
+    return n[juce::jlimit(0, NFORMS - 1, f)];
+}
+const char *Construct::formCyrillic(int f)
+{
+    static const char *n[] = { "БАШНЯ", "СФЕРА", "РЕШЁТКА", "ГИРОСКОП", "ПОВЕРХНОСТЬ", "ВЗРЫВ", "ЦЕПЬ", "МАЧТА" };
+    return n[juce::jlimit(0, NFORMS - 1, f)];
+}
+
+Construct::Construct(int seed) : rnd(seed * 977 + 11)
+{
+    nodes.resize(N);
+    for (int i = 0; i < N; i++) {
+        auto &n = nodes[(size_t)i];
+        n = {};
+        n.band = (i * 5 + seed) % 6;
+        n.kind = i % 7 == 0 ? 'c' : i % 3 == 0 ? 'k' : 's';
     }
-    hubs = { add(0.9f, -1.05f, 0.3f, 'c', 0), add(-1.1f, -0.2f, -0.5f, 'c', 3), add(0.2f, 1.05f, 0.6f, 'c', 1) };
-    bubble = add(0.55f, 0.75f, 0.35f, 'b', 0);
-    for (size_t i = 1; i < mast.size(); i++) edges.push_back({ mast[i - 1], mast[i], 0 });
-    for (size_t i = 1; i < arm.size(); i++) edges.push_back({ arm[i - 1], arm[i], 1 });
-    edges.push_back({ mast[4], arm[0], 0 });
-    for (size_t i = 1; i < chain.size(); i++) edges.push_back({ chain[i - 1], chain[i], 1 });
-    edges.push_back({ chain.back(), mast[3], 1 });
-    std::vector<int> all = mast;
-    all.insert(all.end(), arm.begin(), arm.end());
-    all.insert(all.end(), sats.begin(), sats.end());
-    for (int k = 0; k < 3; k++)
-        for (int i = 0; i < 9; i++) rays.push_back({ hubs[(size_t)k], all[(size_t)((i * 5 + k * 7) % (int)all.size())], (i + k) % 6 });
+    form = (seed * 3) % NFORMS;
+    build(form, 1.0f);
+    for (auto &n : nodes) { n.px = n.tx; n.py = n.ty; n.pz = n.tz; }
+    edgesOld = edgesNew;
+    morph = 1.0;
     angle = rnd.nextFloat() * 2 * PI;
+}
+
+/* a new form: every node's target, the edges, the hubs and their rays - with a variation of its own each time */
+void Construct::build(int f, float speed)
+{
+    std::vector<std::array<float, 3>> p((size_t)N);
+    std::vector<Edge> e;
+    const float twist = 0.6f + rnd.nextFloat() * 1.4f, stretch = 0.75f + rnd.nextFloat() * 0.6f, skew = (rnd.nextFloat() - 0.5f) * 0.8f;
+    auto chainEdges = [&](int step, int from, int to, bool prim) { for (int i = from; i + step < to; i++) e.push_back({ i, i + step, prim }); };
+    switch (f) {
+        case 0: {   /* Tatlin's tower: a double spiral narrowing upwards, leaning */
+            for (int i = 0; i < N; i++) {
+                float t = (float)i / (N - 1), a = t * 2 * PI * 2.2f * twist + (i % 2) * PI;
+                float r = 0.95f * (1.0f - 0.7f * t);
+                p[(size_t)i] = { std::cos(a) * r + skew * t, 1.1f - 2.3f * t * stretch * 0.9f, std::sin(a) * r };
+                p[(size_t)i][1] = -1.05f + 2.2f * t;
+            }
+            chainEdges(2, 0, N, true);
+            for (int i = 0; i + 1 < N; i += 4) e.push_back({ i, i + 1, false });
+            break;
+        }
+        case 1: {   /* a sphere (golden spiral), squeezed */
+            for (int i = 0; i < N; i++) {
+                float y = 1.0f - 2.0f * (i + 0.5f) / N, r = std::sqrt(1 - y * y), a = i * 2.39996f * twist;
+                p[(size_t)i] = { std::cos(a) * r, y * stretch, std::sin(a) * r };
+            }
+            break;   /* edges: the nearest neighbours, below */
+        }
+        case 2: {   /* a lattice 4 x 4 x 3, sheared */
+            for (int i = 0; i < N; i++) {
+                int x = i % 4, z = (i / 4) % 4, y = i / 16;
+                p[(size_t)i] = { (x - 1.5f) * 0.55f + skew * (y - 1) * 0.4f, (y - 1) * 0.75f * stretch, (z - 1.5f) * 0.55f };
+            }
+            for (int i = 0; i < N; i++) {
+                int x = i % 4, z = (i / 4) % 4, y = i / 16;
+                if (x < 3) e.push_back({ i, i + 1, false });
+                if (z < 3) e.push_back({ i, i + 4, false });
+                if (y < 2) e.push_back({ i, i + 16, true });
+            }
+            break;
+        }
+        case 3: {   /* a gyroscope: three rings at angles, a hub in the middle */
+            for (int i = 0; i < N; i++) {
+                int ring = i / 16, k = i % 16;
+                float a = k / 16.0f * 2 * PI, r = 0.95f - ring * 0.12f;
+                float x = std::cos(a) * r, y = std::sin(a) * r, z = 0;
+                float ta = ring * (PI / 3.0f) * twist;
+                if (ring == 1) { float t2 = y * std::cos(ta) - z * std::sin(ta); z = y * std::sin(ta) + z * std::cos(ta); y = t2; std::swap(x, z); }
+                if (ring == 2) { float t2 = x * std::cos(ta) - z * std::sin(ta); z = x * std::sin(ta) + z * std::cos(ta); x = t2; std::swap(y, z); }
+                p[(size_t)i] = { x, y * stretch, z };
+            }
+            for (int ring = 0; ring < 3; ring++)
+                for (int k = 0; k < 16; k++) e.push_back({ ring * 16 + k, ring * 16 + (k + 1) % 16, true });
+            for (int ring = 0; ring < 3; ring++) e.push_back({ ring * 16, ((ring + 1) % 3) * 16 + 8, false });
+            break;
+        }
+        case 4: {   /* a rolling surface: 8 x 6, waves through it */
+            for (int i = 0; i < N; i++) {
+                int x = i % 8, z = i / 8;
+                float fx = (x - 3.5f) / 3.5f, fz = (z - 2.5f) / 2.5f;
+                p[(size_t)i] = { fx * 1.05f, std::sin(fx * 3 * twist + fz * 2) * 0.35f * stretch + skew * fz * 0.4f, fz * 0.8f };
+            }
+            for (int i = 0; i < N; i++) {
+                if (i % 8 < 7) e.push_back({ i, i + 1, (i / 8) % 2 == 0 });
+                if (i + 8 < N) e.push_back({ i, i + 8, false });
+            }
+            break;
+        }
+        case 5: {   /* a burst: eight spikes out of one centre */
+            for (int i = 0; i < N; i++) {
+                int s = i / 6, k = i % 6;
+                float a = s / 8.0f * 2 * PI + skew, b = (s % 2 ? 0.5f : -0.5f) * twist;
+                float r = 0.12f + k * 0.19f * stretch;
+                p[(size_t)i] = { std::cos(a) * std::cos(b) * r, std::sin(b) * r, std::sin(a) * std::cos(b) * r };
+            }
+            for (int s = 0; s < 8; s++) {
+                chainEdges(1, s * 6, s * 6 + 6, true);
+                e.push_back({ s * 6, ((s + 1) % 8) * 6, false });
+            }
+            break;
+        }
+        case 6: {   /* a chain: a kinked walk through space */
+            float x = 0, y = 0, z = 0, dx = 1, dy = 0, dz = 0;
+            for (int i = 0; i < N; i++) {
+                p[(size_t)i] = { x, y, z };
+                if (i % 3 == 0) { dx = rnd.nextFloat() - 0.5f; dy = (rnd.nextFloat() - 0.5f) * stretch; dz = rnd.nextFloat() - 0.5f; }
+                float l = std::sqrt(dx * dx + dy * dy + dz * dz) + 1e-4f;
+                x += dx / l * 0.3f; y += dy / l * 0.3f; z += dz / l * 0.3f;
+            }
+            chainEdges(1, 0, N, true);
+            for (int i = 0; i + 5 < N; i += 7) e.push_back({ i, i + 5, false });
+            break;
+        }
+        default: {   /* the mast: a leaning mast, an arm, a chain, satellites */
+            for (int i = 0; i < N; i++) {
+                if (i < 10) p[(size_t)i] = { -0.25f + i * 0.06f + skew * 0.2f, -1.0f + i * 0.22f * stretch, 0.05f * i - 0.2f };
+                else if (i < 17) p[(size_t)i] = { 0.1f + (i - 10) * 0.16f, 0.3f - (i - 10) * 0.05f, -0.35f + (i - 10) * 0.1f * twist };
+                else if (i < 25) p[(size_t)i] = { -1.0f + (i - 17) * 0.11f, 0.25f + (i - 17) * 0.08f, 0.5f - (i - 17) * 0.05f };
+                else {
+                    float a = rnd.nextFloat() * 2 * PI, r = 0.6f + rnd.nextFloat() * 0.6f;
+                    p[(size_t)i] = { std::cos(a) * r, (rnd.nextFloat() - 0.5f) * 1.8f, std::sin(a) * r };
+                }
+            }
+            chainEdges(1, 0, 10, true);
+            chainEdges(1, 10, 17, false);
+            chainEdges(1, 17, 25, false);
+            e.push_back({ 4, 10, true });
+            e.push_back({ 24, 3, false });
+            break;
+        }
+    }
+    /* centred, as large as the others */
+    float cx = 0, cy = 0, cz = 0, rmax = 1e-3f;
+    for (auto &q : p) { cx += q[0]; cy += q[1]; cz += q[2]; }
+    cx /= N; cy /= N; cz /= N;
+    for (auto &q : p) { q[0] -= cx; q[1] -= cy; q[2] -= cz; rmax = juce::jmax(rmax, std::sqrt(q[0] * q[0] + q[1] * q[1] + q[2] * q[2])); }
+    for (auto &q : p) for (auto &v : q) v *= 1.15f / rmax;
+    if (e.empty() || f == 1) {   /* the nearest two neighbours */
+        for (int i = 0; i < N; i++) {
+            int b1 = -1, b2 = -1; float d1 = 1e9f, d2 = 1e9f;
+            for (int j = 0; j < N; j++) {
+                if (j == i) continue;
+                float d = 0;
+                for (int k = 0; k < 3; k++) d += (p[(size_t)i][(size_t)k] - p[(size_t)j][(size_t)k]) * (p[(size_t)i][(size_t)k] - p[(size_t)j][(size_t)k]);
+                if (d < d1) { d2 = d1; b2 = b1; d1 = d; b1 = j; } else if (d < d2) { d2 = d; b2 = j; }
+            }
+            if (b1 > i) e.push_back({ i, b1, i % 4 == 0 });
+            if (b2 > i) e.push_back({ i, b2, false });
+        }
+    }
+    /* the targets, each node setting off a little after the one before (a wave through the structure) */
+    for (int i = 0; i < N; i++) {
+        auto &n = nodes[(size_t)i];
+        n.tx = p[(size_t)i][0]; n.ty = p[(size_t)i][1]; n.tz = p[(size_t)i][2];
+        n.delay = (float)i / N * 1.4f / speed;
+    }
+    edgesOld = edgesNew;
+    edgesNew = e;
+    /* the hubs: three nodes, each casting rays to nodes far from it */
+    hubs = { rnd.nextInt(N), rnd.nextInt(N), rnd.nextInt(N) };
+    rays.clear();
+    for (int k = 0; k < 3; k++)
+        for (int r = 0; r < 9; r++) rays.push_back({ hubs[(size_t)k], rnd.nextInt(N), (r + k * 2) % 6 });
+    bubble = rnd.nextInt(N);
+    form = f;
+    changes++;
+    morph = 0.0;
+    since = 0.0;
 }
 
 void Construct::draw(DrawCtx &c)
@@ -231,108 +379,172 @@ void Construct::draw(DrawCtx &c)
     const auto &o = c.o;
     const auto &v = c.v;
     const auto &r = c.r;
-    const float H = o.H(), E = o.E();
+    const float H = o.H(), E = o.E(), dt = juce::jmin(c.dt, 0.05f);
+    const bool hit = o.pulse > 0.99f && lastPulse < 0.99f;
+    since += dt;
 
-    /* the camera: glides with soft music, jumps on the kick with hard music */
-    angle += c.dt * (0.05f + c.camera * 0.7f) * (0.5f + E);
-    if (o.pulse > 0.99f && lastPulse < 0.99f && H > 0.5f && c.camera > 0.02f) snap += PI / 7.0f * (0.5f + H);
+    /* when it changes: hard music on a strong hit after a few seconds, soft music slowly; a change of mood; or time */
+    const double minGap = juce::jmap(H * 0.6f + E * 0.4f, 5.0f, 2.2f), maxGap = juce::jmap(E, 8.5f, 6.0f);
+    const bool moodTurn = std::abs(E - lastE) > 0.22f;
+    if ((since > minGap && ((hit && v.onsetStrength > 0.35f) || moodTurn)) || since > maxGap) {
+        int nf = form;
+        while (nf == form) nf = rnd.nextInt(NFORMS);
+        build(nf, juce::jmap(H, 0.7f, 3.5f));
+        lastE = E;
+        swoop = (rnd.nextBool() ? 1.0f : -1.0f) * (0.4f + 0.5f * H);
+    }
+    const double morphLen = juce::jmap(H, 3.2f, 0.7f);
+    morph = juce::jmin(1.0, morph + dt / morphLen);
+
+    /* a hit: a shock wave from a hub (hard music) */
+    if (hit && H > 0.35f) {
+        auto &h = nodes[(size_t)hubs[(size_t)rnd.nextInt(3)]];
+        shockX = h.px; shockY = h.py; shockZ = h.pz;
+        shockT = c.t;
+    }
+    const float shockAge = (float)(c.t - shockT), shockR = shockAge * (2.2f + 2.0f * H);
+
+    /* the nodes: springs to their targets (soft: slow and fluid, hard: tight and snappy), breathing with their band */
+    const float k = juce::jmap(H, 5.0f, 26.0f), damp = juce::jmap(H, 3.0f, 7.5f);
+    const float sway = o.sway();
+    for (int i = 0; i < N; i++) {
+        auto &n = nodes[(size_t)i];
+        float b = v.bands[(size_t)n.band];
+        float started = (float)(since - n.delay);
+        float tx = n.tx, ty = n.ty, tz = n.tz;
+        float len = std::sqrt(tx * tx + ty * ty + tz * tz) + 1e-3f;
+        float breathe = 1.0f + (b - 0.35f) * (0.18f + 0.3f * H) + std::sin((float)c.t * 0.7f + i) * 0.05f * sway;
+        tx *= breathe; ty *= breathe; tz *= breathe;
+        tx += std::sin((float)c.t * 0.3f + i * 1.7f) * 0.06f * sway;
+        ty += std::sin((float)c.t * 0.23f + i * 2.3f) * 0.06f * sway;
+        if (n.band == 5 && n.kind == 's') { tx += jit((int)(c.t * 60) + i * 13) * 0.05f * b * H; ty += jit((int)(c.t * 60) + i * 17) * 0.05f * b * H; }
+        if (started < 0 && morph < 1.0) continue;   /* not yet set off */
+        float ax = (tx - n.px) * k - n.vx * damp, ay = (ty - n.py) * k - n.vy * damp, az = (tz - n.pz) * k - n.vz * damp;
+        /* the shock wave passing through */
+        if (shockAge < 1.5f) {
+            float dx = n.px - shockX, dy = n.py - shockY, dz = n.pz - shockZ, d = std::sqrt(dx * dx + dy * dy + dz * dz) + 1e-3f;
+            if (std::abs(d - shockR) < 0.18f) {
+                float s = (1.0f - shockAge / 1.5f) * 9.0f * H;
+                ax += dx / d * s; ay += dy / d * s; az += dz / d * s;
+            }
+        }
+        n.vx += ax * dt; n.vy += ay * dt; n.vz += az * dt;
+        n.px += n.vx * dt; n.py += n.vy * dt; n.pz += n.vz * dt;
+        (void)len;
+    }
+
+    /* the camera: glides with soft music, jumps on the kick with hard music, swoops at each new form */
+    angle += dt * (0.05f + c.camera * 0.6f) * (0.5f + E);
+    if (hit && H > 0.5f && c.camera > 0.02f) snap += PI / 7.0f * (0.5f + H) * (rnd.nextBool() ? 1.0f : -1.0f);
     lastPulse = o.pulse;
-    float step = snap * (1.0f - std::exp(-c.dt * 14.0f));
-    angle += step;
-    snap -= step;
-    tilt = 0.35f + std::sin((float)c.t * 0.11f) * 0.25f + std::sin(o.breath) * 0.08f * o.sway();
-    const float zoom = 1.0f + 0.12f * o.P() * H;
-
-    const float drift = 0.07f * o.sway();
-    const float sc = juce::jmin(r.getWidth(), r.getHeight()) * 0.36f * zoom;
+    float stepA = snap * (1.0f - std::exp(-dt * 14.0f));
+    angle += stepA;
+    snap -= stepA;
+    swoop *= std::exp(-dt * 0.8f);
+    tilt = 0.35f + std::sin((float)c.t * 0.11f) * 0.25f + swoop * (float)(1.0 - morph) + std::sin(o.breath) * 0.08f * sway;
+    float rad = 0.0f;
+    for (auto &n : nodes) rad = juce::jmax(rad, std::sqrt(n.px * n.px + n.py * n.py + n.pz * n.pz));
+    zoom += (juce::jlimit(0.7f, 1.6f, 1.25f / juce::jmax(rad, 0.4f)) - zoom) * (1.0f - std::exp(-dt * 2.0f));
+    const float sc = juce::jmin(r.getWidth(), r.getHeight()) * 0.36f * zoom * (1.0f + 0.1f * o.P() * H);
     const auto ctr = r.getCentre();
     const float ca = std::cos(angle), sa = std::sin(angle), cb = std::cos(tilt), sb = std::sin(tilt);
     struct P { float x, y, f; };
-    std::vector<P> p(nodes.size());
-    for (size_t i = 0; i < nodes.size(); i++) {
-        auto n = nodes[i];
-        float ph = (float)i * 1.7f;
-        n.x += std::sin((float)c.t * 0.3f + ph) * drift;
-        n.y += std::sin((float)c.t * 0.23f + ph * 1.3f) * drift;
-        n.z += std::cos((float)c.t * 0.27f + ph) * drift;
-        float X = n.x * ca - n.z * sa, Z = n.x * sa + n.z * ca;
-        float Y2 = n.y * cb - Z * sb, Z2 = n.y * sb + Z * cb;
+    std::vector<P> p((size_t)N);
+    for (int i = 0; i < N; i++) {
+        const auto &n = nodes[(size_t)i];
+        float X = n.px * ca - n.pz * sa, Z = n.px * sa + n.pz * ca;
+        float Y2 = n.py * cb - Z * sb, Z2 = n.py * sb + Z * cb;
         float f = 2.8f / (3.4f + Z2);
-        p[i] = { ctr.x + X * f * sc, ctr.y + Y2 * f * sc, f };
+        p[(size_t)i] = { ctr.x + X * f * sc, ctr.y + Y2 * f * sc, f };
     }
     auto pt = [&](int i) { return juce::Point<float>(p[(size_t)i].x, p[(size_t)i].y); };
+    const float m = (float)morph, me = m * m * (3 - 2 * m);
 
-    /* rays: each lit by its band; the bass rays in red pencil */
+    /* rays: each lit by its band, the bass rays in red pencil; they grow out of the hub after a change */
     for (auto &ry : rays) {
         float b = v.bands[(size_t)ry[2]];
         float lit = juce::jlimit(0.0f, 1.0f, (b - 0.25f) * 1.6f);
-        if (H > 0.55f) lit = juce::jlimit(0.0f, 1.0f, lit * (0.6f + 0.8f * o.P()));   /* hard: they flash */
+        if (H > 0.55f) lit = juce::jlimit(0.0f, 1.0f, lit * (0.6f + 0.8f * o.P()));
+        lit *= me;
         if (lit < 0.06f) continue;
         bool bass = ry[2] == 0 || ry[2] == 3;
         auto col = bass ? col::red.withAlpha(o.red()) : col::chalk;
-        c.ink.setColour(col.withMultipliedAlpha(0.1f + 0.65f * lit));
-        c.ink.drawLine({ pt(ry[0]), pt(ry[1]) }, (0.5f + 1.3f * lit) * (c.big ? 1.0f : 0.8f));
+        auto a = pt(ry[0]), bpt = a + (pt(ry[1]) - a) * me;
+        c.ink.setColour(col.withMultipliedAlpha(0.1f + 0.6f * lit));
+        c.ink.drawLine({ a, bpt }, (0.5f + 1.3f * lit) * (c.big ? 1.0f : 0.8f));
     }
-    /* the frame: the mast in chalk over a navy shadow, the rest dashed */
-    for (auto &e : edges) {
-        if (e[2] == 0) {
-            c.ink.setColour(col::navy.withAlpha(0.8f));
-            c.ink.drawLine({ pt(e[0]), pt(e[1]) }, (c.big ? 5.0f : 3.5f) * o.lineWidth());
-            chalkLine(c.ink, pt(e[0]), pt(e[1]), col::chalk, (c.big ? 1.6f : 1.2f) * o.lineWidth(), o.spread() * 0.6f, 0.9f, e[0]);
+    /* the frame: the old edges fade, the new ones grow from both ends */
+    auto edge = [&](const Edge &e, float amount, bool growing) {
+        if (amount < 0.02f) return;
+        auto a = pt(e.a), b = pt(e.b);
+        if (growing && amount < 1.0f) { auto mid = (a + b) * 0.5f; a = mid + (a - mid) * amount; b = mid + (b - mid) * amount; }
+        if (e.primary) {
+            c.ink.setColour(col::navy.withAlpha(0.75f * amount));
+            c.ink.drawLine({ a, b }, (c.big ? 4.5f : 3.2f) * o.lineWidth());
+            chalkLine(c.ink, a, b, col::chalk, (c.big ? 1.5f : 1.1f) * o.lineWidth(), o.spread() * 0.6f, 0.9f * amount, e.a + e.b * 7);
         } else
-            dashed(c.ink, pt(e[0]), pt(e[1]), col::chalk.withAlpha(0.55f), 1.0f, 2.0f, 3.0f);
-    }
-    /* the nodes */
-    for (size_t i = 0; i < nodes.size(); i++) {
-        const auto &n = nodes[i];
-        auto q = p[i];
-        float lit = v.bands[(size_t)n.band];
-        if (n.kind == 'b') {
-            float br = (24.0f + v.bands[0] * 30.0f) * q.f * (c.big ? 1.0f : 0.6f);
+            dashed(c.ink, a, b, col::chalk.withAlpha(0.5f * amount), 0.9f, 2.0f, 3.0f);
+    };
+    if (me < 1.0f) for (auto &e : edgesOld) edge(e, 1.0f - me, false);
+    for (auto &e : edgesNew) edge(e, me, true);
+
+    /* the nodes: their size breathes with their band; hot ones go red */
+    for (int i = 0; i < N; i++) {
+        const auto &n = nodes[(size_t)i];
+        auto q = p[(size_t)i];
+        float b = v.bands[(size_t)n.band];
+        if (i == bubble) {
+            float br = (22.0f + v.bands[0] * 34.0f) * q.f * (c.big ? 1.0f : 0.6f);
             const float d[] = { 5.0f, 4.0f };
-            juce::Path circ;
+            juce::Path circ, dsh;
             circ.addEllipse(q.x - br, q.y - br, br * 2, br * 2);
-            juce::Path dsh;
             juce::PathStrokeType(1.1f).createDashedStroke(dsh, circ, d, 2);
             c.top.setColour(col::chalk.withAlpha(0.8f));
             c.top.fillPath(dsh);
             c.top.setColour(col::chalk.withAlpha(0.3f));
             c.top.drawEllipse(q.x - br, q.y - br * 0.3f, br * 2, br * 0.6f, 0.8f);
-            c.top.drawLine(q.x - br - 8, q.y, q.x + br + 8, q.y, 0.6f);
-            c.top.drawLine(q.x, q.y - br - 8, q.x, q.y + br + 8, 0.6f);
             c.top.setColour(col::red.withAlpha(0.9f));
             c.top.setFont(Fonts::get().m(c.big ? 13.0f : 10.0f));
             c.top.drawText(juce::String(juce::CharPointer_UTF8("Ø ")) + db(v.rmsDb > -99 ? v.rmsDb : -99.0f) + juce::String(juce::CharPointer_UTF8(" дБ")),
                            juce::Rectangle<float>(q.x + br + 6, q.y - br * 0.8f - 8, 150, 14), juce::Justification::left);
-            continue;
         }
-        float s = (n.kind == 'c' ? 4.5f : n.kind == 'k' ? 2.6f : 2.2f) * q.f * (c.big ? 1.0f : 0.75f);
+        float s = (n.kind == 'c' ? 4.2f : n.kind == 'k' ? 2.6f : 2.0f) * q.f * (c.big ? 1.0f : 0.75f) * (0.8f + 0.7f * b);
+        bool hot = b > 0.72f;
         if (n.kind == 'c') {
             c.ink.setColour(col::navy.withAlpha(0.9f));
             c.ink.fillRect(q.x - s, q.y - s, s * 2, s * 2);
-            c.ink.setColour(col::chalk.withAlpha(0.9f));
+            c.ink.setColour((hot ? col::red : col::chalk).withAlpha(0.9f));
             c.ink.drawRect(q.x - s, q.y - s, s * 2, s * 2, 1.0f);
-            if (lit > 0.5f) {
-                c.ink.setColour(col::red.withAlpha(lit));
-                c.ink.drawRect(q.x - s - 3, q.y - s - 3, s * 2 + 6, s * 2 + 6, 1.0f);
-            }
         } else {
-            c.ink.setColour(n.kind == 'k' ? col::chalk.withAlpha(0.95f) : col::navy.withAlpha(0.9f));
+            c.ink.setColour(n.kind == 'k' ? (hot ? col::red : col::chalk).withAlpha(0.95f) : col::navy.withAlpha(0.9f));
             c.ink.fillEllipse(q.x - s, q.y - s, s * 2, s * 2);
-            c.ink.setColour(col::chalk.withAlpha(0.8f));
+            c.ink.setColour((hot ? col::red : col::chalk).withAlpha(0.8f));
             c.ink.drawEllipse(q.x - s, q.y - s, s * 2, s * 2, 0.8f);
         }
     }
-    /* a hub's label on its leader line */
-    auto h = pt(hubs[0]);
+    /* the shock wave, drawn: a red pencil ring spreading from where it started */
+    if (shockAge < 0.6f && H > 0.35f) {
+        float X = shockX * ca - shockZ * sa, Z = shockX * sa + shockZ * ca, Y2 = shockY * cb - Z * sb, Z2 = shockY * sb + Z * cb, f = 2.8f / (3.4f + Z2);
+        juce::Point<float> sp(ctr.x + X * f * sc, ctr.y + Y2 * f * sc);
+        c.top.setColour(col::red.withAlpha(0.6f * (1.0f - shockAge / 0.6f) * o.red()));
+        float rr = shockR * sc * f * 0.6f;
+        c.top.drawEllipse(sp.x - rr, sp.y - rr, rr * 2, rr * 2, 1.2f);
+    }
+    /* the form's name and a hub's label, pencilled in */
     auto &g = c.top;
+    auto h = pt(hubs[0]);
     g.setColour(col::chalk.withAlpha(0.55f));
     g.drawLine(h.x + 8, h.y + 8, h.x + 40, h.y + 34, 0.6f);
     g.drawLine(h.x + 40, h.y + 34, h.x + 120, h.y + 34, 0.6f);
     g.setColour(col::chalk.withAlpha(0.8f));
     g.setFont(Fonts::get().m(c.big ? 13.0f : 10.0f));
-    g.drawText(juce::String(juce::CharPointer_UTF8("УЗЕЛ А · ")) + juce::String(juce::roundToInt(v.bands[0] * 100)) + "%",
-               juce::Rectangle<float>(h.x + 42, h.y + 18, 140, 14), juce::Justification::left);
+    g.drawText(juce::String(juce::CharPointer_UTF8("УЗЕЛ ")) + juce::String(changes) + juce::String(juce::CharPointer_UTF8(" · ")) + juce::String(juce::roundToInt(v.bands[0] * 100)) + "%",
+               juce::Rectangle<float>(h.x + 42, h.y + 18, 160, 14), juce::Justification::left);
+    float na = 0.45f + 0.5f * (1.0f - me);
+    g.setColour(col::red.withAlpha(na));
+    g.setFont(Fonts::get().m(c.big ? 14.0f : 10.5f));
+    g.drawText(juce::String(juce::CharPointer_UTF8("ФОРМА ")) + juce::String(changes) + ": " + juce::String(juce::CharPointer_UTF8(formCyrillic(form))) + " / " + formName(form),
+               juce::Rectangle<float>(r.getX() + 12, r.getBottom() - (c.big ? 28.0f : 20.0f), r.getWidth() - 24, 16), juce::Justification::left);
 }
 
 /* ------------------------------------------------------------------------------------ chrome --- */

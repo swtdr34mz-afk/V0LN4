@@ -30,19 +30,34 @@ void drawWave(DrawCtx &c);
 void drawXY(DrawCtx &c);
 void drawChrome(DrawCtx &c);   /* the channel's name, OVERLOAD, FREEZE, the selected channel's corner marks */
 
+/* the construction: a living structure of 48 nodes. It takes one form after another (a Tatlin tower, a sphere, a
+ * lattice, gyroscope rings, a rolling surface, a burst, a chain, a mast) - each time with a variation of its own - and
+ * travels between them node by node, with momentum. Each node breathes with its band, the kick sends shock waves
+ * through it, the hats make the small nodes tremble. The music decides when it changes: a hard hit after a while, a
+ * change of mood, or simply time. Soft music: slow, flowing changes; hard music: quick changes on the beat. */
 class Construct
 {
 public:
     explicit Construct(int seed);
     void draw(DrawCtx &c);
 
+    static constexpr int N = 48, NFORMS = 8;
+    static const char *formName(int f);
+    static const char *formCyrillic(int f);
+
 private:
-    struct Node { float x, y, z; char kind; int band; };
+    struct Node { float px, py, pz, vx, vy, vz, tx, ty, tz, delay; int band; char kind; };
+    struct Edge { int a, b; bool primary; };
     std::vector<Node> nodes;
-    std::vector<std::array<int, 3>> edges;   /* a, b, 0 = mast / 1 = dashed */
+    std::vector<Edge> edgesOld, edgesNew;
     std::vector<std::array<int, 3>> rays;    /* hub, target, band */
     std::vector<int> hubs;
-    int bubble = 0;
-    float angle = 0.0f, tilt = 0.35f, snap = 0.0f, lastPulse = 0.0f;
+    int bubble = 0, form = 0, changes = 0;
+    juce::Random rnd;
+    double since = 0.0, morph = 1.0, shockT = -10.0;
+    float shockX = 0, shockY = 0, shockZ = 0;
+    float angle = 0.0f, tilt = 0.35f, snap = 0.0f, lastPulse = 0.0f, zoom = 1.0f, lastE = 0.3f, swoop = 0.0f;
+    void build(int f, float speed);
 };
+
 } // namespace v0

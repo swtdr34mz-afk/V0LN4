@@ -7,6 +7,7 @@
  * the interface's inputs 3-8 in the standalone) - and written into ring buffers the window draws from. */
 #pragma once
 #include <juce_audio_utils/juce_audio_utils.h>
+#include "SwtdRemote.h"
 #include <array>
 #include <atomic>
 
@@ -93,7 +94,11 @@ public:
     static void lastWindow(int &w, int &h);
     static void rememberWindow(int w, int h);
 
+    /* the phone remote (swtd-remote/): the view, freeze, the knobs and the four channels from a phone on the Wi-Fi */
+    swtd::remote::Remote remote{"V0LN4", juce::Colour(0xffe2462f), this};
+
 private:
+    void setupRemote();
     struct ChannelDsp { v0::Svf l1[2], l2[2], m1[2], m2[2], h1[2], h2[2]; };
     std::array<ChannelDsp, v0::NCH> dsp;
     std::array<int, v0::NCH> lastSrc{};

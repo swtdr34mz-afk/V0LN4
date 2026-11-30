@@ -18,7 +18,7 @@ endif()
 set(R ${CMAKE_CURRENT_SOURCE_DIR}/../..)
 file(STRINGS ${R}/VERSION V0_VERSION LIMIT_COUNT 1)
 juce_add_binary_data(V0RenderData SOURCES ${R}/fonts/AnonymousPro-Bold.ttf ${R}/fonts/FiraSans-Bold.ttf)
-set(V0_SRC ${R}/src/PluginProcessor.cpp ${R}/src/PluginEditor.cpp ${R}/src/Paper.cpp ${R}/src/Modules.cpp ${CMAKE_CURRENT_SOURCE_DIR}/signals.h)
+set(V0_SRC ${R}/swtd-remote/SwtdRemote.cpp ${R}/src/PluginProcessor.cpp ${R}/src/PluginEditor.cpp ${R}/src/Paper.cpp ${R}/src/Modules.cpp ${CMAKE_CURRENT_SOURCE_DIR}/signals.h)
 set(V0_DEFS
     JucePlugin_Name="V0LN4" JucePlugin_VersionString="${V0_VERSION}" JucePlugin_IsSynth=0 JucePlugin_WantsMidiInput=1
     JucePlugin_ProducesMidiOutput=0 JucePlugin_IsMidiEffect=0 JucePlugin_EditorRequiresKeyboardFocus=1 V0_USE_GL=0
@@ -27,7 +27,7 @@ set(V0_DEFS
 
 foreach(t v0_render v0_test)
     juce_add_console_app(${t} PRODUCT_NAME "${t}")
-    target_include_directories(${t} PRIVATE ${R}/src)
+    target_include_directories(${t} PRIVATE ${R}/src ${R}/swtd-remote)
     target_compile_definitions(${t} PRIVATE ${V0_DEFS})
     target_link_libraries(${t} PRIVATE V0RenderData juce::juce_audio_utils juce::juce_dsp juce::juce_recommended_config_flags)
 endforeach()

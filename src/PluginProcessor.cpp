@@ -120,6 +120,23 @@ V0Processor::V0Processor()
     uiH.store(h);
     /* the standalone: all four stereo inputs open (the interface's inputs 1-8) */
     if (juce::PluginHostType::getPluginLoadedAs() == wrapperType_Standalone) enableAllBuses();
+    setupRemote();
+}
+
+/* the phone remote: for a show, the visual's controls in the hand */
+void V0Processor::setupRemote()
+{
+    using K = swtd::remote::Kind;
+    remote.addParam("view", "VIEW", "VISUAL", K::choice);
+    remote.addParam("freeze", "FREEZE", "VISUAL", K::choice);
+    for (auto [id, label] : { std::pair{ "organism", "ORGANISM" }, { "forms", "FORMS" }, { "camera", "CAMERA" },
+                              { "crt", "CRT" }, { "patina", "PATINA" }, { "level", "LEVEL" } })
+        remote.addParam(id, label, "VISUAL");
+    for (int k = 0; k < NCH; k++) {
+        remote.addParam(chId("style", k), "STYLE " + juce::String(k + 1), "CHANNELS", K::choice);
+        remote.addParam(chId("src", k), "SOURCE " + juce::String(k + 1), "CHANNELS", K::choice);
+    }
+    remote.start();
 }
 
 /* the window's size last used, in Documents/V0LN4/settings.xml: a new instance opens at it */

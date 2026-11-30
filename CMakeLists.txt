@@ -70,9 +70,10 @@ set(V0_SOURCES
     src/PluginProcessor.cpp
     src/PluginEditor.cpp
     src/Paper.cpp
-    src/Modules.cpp)
+    src/Modules.cpp
+    swtd-remote/SwtdRemote.cpp)
 target_sources(V0LN4 PRIVATE ${V0_SOURCES})
-target_include_directories(V0LN4 PRIVATE src)
+target_include_directories(V0LN4 PRIVATE src swtd-remote)
 if(MSVC)
     target_compile_options(V0LN4 PRIVATE /utf-8)   # the Cyrillic on the drawing is UTF-8 in the source
 endif()

@@ -5,6 +5,11 @@ The newest first. To release a new version: raise the number in VERSION and put 
 main the release is made by itself (auto-release.yml), the downloads are built into it, and the website and the
 Discord post follow.
 
+## 0.2.2
+<!-- no-announce -->
+New: a Mac installer (.pkg). Double-click it and the VST3, the AU and the standalone app go into the right folders - no copying and no Terminal (xattr) step any more. The first time, macOS asks once: System Settings -> Privacy & Security -> Open Anyway. Under Customize you can leave parts out.
+Based on the installer Adrian Dantas (github.com/adriandantas) built for HYDRATE - thank you!
+
 ## 0.2.1
 - Fix: V0LN4 could crash Ableton Live. It now draws without OpenGL on every system (the picture is the same), and it no longer leaves anything behind that could crash a DAW when it quits or removes V0LN4.
 - The audio part is leaner (no lookups or allocations while the sound runs).

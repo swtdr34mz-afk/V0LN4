@@ -5,6 +5,12 @@ The newest first. To release a new version: raise the number in VERSION and put 
 main the release is made by itself (auto-release.yml), the downloads are built into it, and the website and the
 Discord post follow.
 
+## 0.3.0
+New: PHONE REMOTE. Click PHONE under the mood plot, switch it on and scan the QR code with your phone (same Wi-Fi).
+The phone gets VIEW, FREEZE, the six knobs and the style and source of the four channels - for a show with the controls hidden. Nothing to install.
+Windows may ask once about network access: allow it for private networks.
+New: your own phone page: tap EDIT on the phone to choose what is on it - hide controls, add any other control of the plugin, move and rename them, pick knob, fader or list and make your own tabs. Saved on this computer; DEFAULT brings the original page back.
+
 ## 0.2.2
 <!-- no-announce -->
 New: a Mac installer (.pkg). Double-click it and the VST3, the AU and the standalone app go into the right folders - no copying and no Terminal (xattr) step any more. The first time, macOS asks once: System Settings -> Privacy & Security -> Open Anyway. Under Customize you can leave parts out.

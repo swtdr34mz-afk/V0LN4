@@ -288,6 +288,11 @@ Rail::Rail(V0Editor &e) : mood(e), ed(e)
     ctls.push_back(std::make_unique<Button>(e, fixed("freeze"), "FREEZE"));
     auto hide = std::make_unique<Button>(e, fixed(""), "HIDE", [&e] { e.toggleRail(); });
     ctls.push_back(std::move(hide));
+    /* PHONE: the phone remote's QR code (lit while the remote is on) */
+    auto phone = std::make_unique<Button>(e, fixed(""), "PHONE", nullptr);
+    phone->action = [&e, b = phone.get()] { e.proc.remote.showPanel(*b); };
+    phone->lit = [&e] { return e.proc.remote.isEnabled(); };
+    ctls.push_back(std::move(phone));
     if (e.proc.isStandalone()) {
         auto full = std::make_unique<Button>(e, fixed(""), "FULL", [&e] { e.toggleFullScreen(); });
         full->lit = [&e] { return e.isFullScreen(); };
@@ -333,6 +338,8 @@ void Rail::refresh()
     for (size_t i = 0; i < ctls.size(); i++) {
         auto &c = *ctls[i];
         float v = c.param() ? c.param()->getValue() + (float)c.id().hashCode() * 1.0e-9f + (c.learning() ? 7.0f : 0.0f) : 0.0f;
+        if (auto *b = dynamic_cast<Button *>(&c); b != nullptr && b->lit)   /* (FULL, PHONE: lit from elsewhere) */
+            v = b->lit() ? 1.0f : 0.0f;
         if (v != drawn[i]) { drawn[i] = v; c.repaint(); }
     }
     mood.push(ed.organism.E(), ed.organism.H());

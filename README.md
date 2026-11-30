@@ -70,6 +70,10 @@ four constructions). **OVERLOAD** (ПЕРЕГРУЗ) is stamped when a channel c
   sauber), **PATINA** wie gebraucht das Papier ist (Knicke, Kaffeering, Staub, ausgeblichene Ränder).
 - **Tasten:** `1`–`4` Kanal, `Q` einer / vier, `M` nächster Stil, `S` nächste Quelle, `Leertaste` FREEZE,
   `H` Regler aus- und einblenden (für ein sauberes Bild), `F` Vollbild (Standalone-App, `ESC` beendet es).
+- **PHONE:** Handy-Fernbedienung über WLAN. Einschalten, QR-Code mit der Handy-Kamera scannen – das Handy zeigt VIEW,
+  FREEZE, die sechs Regler und Stil und Quelle der vier Kanäle. Praktisch auf der Bühne, wenn die Regler ausgeblendet
+  sind. Nichts zu installieren, Handy und Computer nur im selben WLAN.
+  Mit EDIT auf dem Handy stellst du dir die Seite selbst zusammen: Regler ausblenden, jeden anderen Regler des Plugins dazuholen, verschieben, umbenennen, Knopf/Fader/Liste wählen und eigene Tabs anlegen. DEFAULT holt die ursprüngliche Seite zurück.
 - **Livestream:** in OBS „Fensteraufnahme“ auf das V0LN4-Fenster, mit `H` die Regler ausblenden.
 
 Die Fenstergröße wird mit dem Projekt gespeichert; ein neues V0LN4 öffnet in der zuletzt benutzten Größe.

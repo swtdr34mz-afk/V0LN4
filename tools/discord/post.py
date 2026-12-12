@@ -65,6 +65,9 @@ def main():
     if kind == "release":
         v = what.lstrip("v")
         body = notes(v) or f"Version {v}"
+        if "no-announce" in body:
+            print("no-announce: no post")
+            return
         first = v == "0.1.0"
         desc = ("**New in SWTD AUDIO.** " if first else "") + INTRO + "\n\n" + body
         desc += f"\n\n**Download:** https://github.com/{REPO}/releases/tag/v{v}\nBugs and ideas: right here on the Discord."

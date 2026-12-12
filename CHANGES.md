@@ -5,6 +5,10 @@ The newest first. To release a new version: raise the number in VERSION and put 
 main the release is made by itself (auto-release.yml), the downloads are built into it, and the website and the
 Discord post follow.
 
+## 0.3.2
+<!-- no-announce -->
+Mac: the installer now puts the VST3 into VST3/SWTDR34MZ, next to the other swtdr34mz plugins, and removes an older copy lying directly in VST3.
+
 ## 0.3.1
 <!-- no-announce -->
 Fix: the phone remote connects at once - a phone browser's spare connections no longer hold it up, so no more scanning the QR code twice. The PHONE panel now says that Windows and the phone each ask once about network access.

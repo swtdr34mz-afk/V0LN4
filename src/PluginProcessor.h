@@ -95,7 +95,7 @@ public:
     static void rememberWindow(int w, int h);
 
     /* the phone remote (swtd-remote/): the view, freeze, the knobs and the four channels from a phone on the Wi-Fi */
-    swtd::remote::Remote remote{"V0LN4", juce::Colour(0xffe2462f), this};
+    swtd::remote::Remote remote{"V0LN4", juce::Colour(0xffc04dff), this};
 
 private:
     void setupRemote();

@@ -6,6 +6,9 @@ main the release is made by itself (auto-release.yml), the downloads are built i
 Discord post follow.
 
 ## Unreleased
+<!-- no-announce -->
+
+- Back to the blueprint look (the glass colours of 0.4.0 are undone).
 
 ## 0.4.0
 <!-- no-announce -->

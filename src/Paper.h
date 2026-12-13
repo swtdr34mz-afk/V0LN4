@@ -10,7 +10,7 @@ namespace v0
 {
 namespace col
 {
-const juce::Colour paper{ 0xff1c477f }, chalk{ 0xffecf2ff }, red{ 0xffe2462f }, navy{ 0xff08142d }, faint{ 0xffb8cbe8 };
+const juce::Colour paper{ 0xff0f1318 }, chalk{ 0xff9ff0ff }, red{ 0xffc04dff }, navy{ 0xff07080a }, faint{ 0xff4fb6cc };
 }
 
 struct Fonts

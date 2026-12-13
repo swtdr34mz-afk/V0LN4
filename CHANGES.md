@@ -6,6 +6,9 @@ main the release is made by itself (auto-release.yml), the downloads are built i
 Discord post follow.
 
 ## Unreleased
+<!-- no-announce -->
+
+- **New look:** dark glass panels with glowing edges and lit dot-matrix headings, the same style as the other SWTD AUDIO tools. [minor]
 
 ## 0.3.2
 <!-- no-announce -->

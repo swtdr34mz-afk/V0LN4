@@ -6,6 +6,8 @@ main the release is made by itself (auto-release.yml), the downloads are built i
 Discord post follow.
 
 ## Unreleased
+
+## 0.4.2
 - New: a small Ko-fi button beside the title. <!-- no-announce -->
 
 ## 0.4.1

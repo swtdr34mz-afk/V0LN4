@@ -273,6 +273,8 @@ Rail::Rail(V0Editor &e) : mood(e), ed(e)
 {
     addAndMakeVisible(content);
     content.setInterceptsMouseClicks(false, true);
+    kofi.setBounds(170, 20, 24, 24);
+    content.addAndMakeVisible(kofi);
     auto fixed = [](const char *id) { return [s = juce::String(id)] { return s; }; };
     auto ch = [&e](const char *what) { return [&e, w = juce::String(what)] { return w + juce::String(e.focus() + 1); }; };
     ctls.push_back(std::make_unique<Segments>(e, fixed("view"), "VIEW"));

@@ -11,6 +11,7 @@
 #pragma once
 #include "PluginProcessor.h"
 #include "Modules.h"
+#include "SwtdKofi.h"   /* (a copy of swtd-common's) */
 #if V0_USE_GL
 #include <juce_opengl/juce_opengl.h>
 #endif
@@ -116,6 +117,7 @@ public:
 private:
     V0Editor &ed;
     juce::Component content;
+    swtd::KofiButton kofi;   /* beside the title, in the free space */
     std::vector<std::unique_ptr<Ctl>> ctls;
     std::vector<float> drawn;
     float scale = 1.0f;

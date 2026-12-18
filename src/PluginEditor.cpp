@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (V0LN4) */
 #include "PluginEditor.h"
+#include "SwtdGesture.h"
 #include <cmath>
 
 using namespace v0;
@@ -18,8 +19,8 @@ void Ctl::setValue(float v)
 {
     if (auto *p = param()) p->setValueNotifyingHost(p->convertTo0to1(v));
 }
-void Ctl::begin() { if (auto *p = param()) { p->beginChangeGesture(); inGesture = true; } }
-void Ctl::end() { if (inGesture) if (auto *p = param()) p->endChangeGesture(); inGesture = false; }
+void Ctl::begin() { if (auto *p = param()) { swtd::gestureBegin(p); inGesture = true; } }
+void Ctl::end() { if (inGesture) if (auto *p = param()) swtd::gestureEnd(p); inGesture = false; }
 bool Ctl::learning() const { return ed.proc.learning.load() >= 0 && ed.proc.learning.load() == ed.proc.learnable().indexOf(id()); }
 void Ctl::mouseUp(const juce::MouseEvent &) { menuClick = false; }
 

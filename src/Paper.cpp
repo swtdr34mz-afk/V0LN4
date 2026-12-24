@@ -3,6 +3,7 @@
 #include "Paper.h"
 #include "BinaryData.h"
 #include <cmath>
+#include "SwtdPicture.h"
 
 namespace v0
 {
@@ -51,7 +52,7 @@ juce::Image makePaper(int w, int h, float scale, float patina, juce::Rectangle<f
                       const std::vector<juce::Rectangle<float>> &panels, juce::uint32 seed)
 {
     const int W = juce::jmax(1, juce::roundToInt((float)w * scale)), H = juce::jmax(1, juce::roundToInt((float)h * scale));
-    juce::Image img(juce::Image::ARGB, W, H, true);
+    juce::Image img = swtd::picture(juce::Image::ARGB, W, H, true);
     juce::Random rnd((juce::int64)seed);
     {
         juce::Graphics g(img);

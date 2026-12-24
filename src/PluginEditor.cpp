@@ -3,6 +3,7 @@
 #include "PluginEditor.h"
 #include "SwtdGesture.h"
 #include <cmath>
+#include "SwtdPicture.h"
 
 using namespace v0;
 static constexpr float PI = juce::MathConstants<float>::pi;
@@ -457,9 +458,9 @@ void V0Editor::ensureLayers(float phys)
     int iw = juce::roundToInt((float)w * s), ih = juce::roundToInt((float)h * s);
     if (!ink.isValid() || ink.getWidth() != iw || ink.getHeight() != ih) {
         layerScale = s;
-        ink = juce::Image(juce::Image::ARGB, iw, ih, true);
-        top = juce::Image(juce::Image::ARGB, iw, ih, true);
-        scanlines = juce::Image(juce::Image::ARGB, w, h, true);
+        ink = swtd::picture(juce::Image::ARGB, iw, ih, true);
+        top = swtd::picture(juce::Image::ARGB, iw, ih, true);
+        scanlines = swtd::picture(juce::Image::ARGB, w, h, true);
         juce::Graphics sg(scanlines);
         sg.setColour(juce::Colours::black.withAlpha(0.2f));
         for (int y = 0; y < h; y += 3) sg.fillRect(0, y, w, 1);

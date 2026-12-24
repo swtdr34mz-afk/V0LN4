@@ -16,6 +16,7 @@
 #include <juce_opengl/juce_opengl.h>
 #endif
 #include <functional>
+#include "SwtdPicture.h"
 
 class V0Editor;
 
@@ -166,5 +167,6 @@ private:
 #if V0_USE_GL
     juce::OpenGLContext gl;
 #endif
+    swtd::SoftWindow softWindow{*this};          /* Windows: drawn in software (SwtdPicture.h) */
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(V0Editor)
 };
